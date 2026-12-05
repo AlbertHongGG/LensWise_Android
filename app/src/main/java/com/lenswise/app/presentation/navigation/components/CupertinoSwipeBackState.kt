@@ -14,7 +14,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import com.lenswise.app.presentation.navigation.model.AppRoute
 import kotlinx.coroutines.CoroutineScope
 import kotlin.math.roundToInt
 
@@ -38,9 +37,6 @@ class CupertinoSwipeBackState(
     var currentOffset by mutableFloatStateOf(0f)
         private set
 
-    var pushTarget by mutableStateOf<AppRoute?>(null)
-        private set
-
     val cupertinoEasing = CubicBezierEasing(0.25f, 0.1f, 0.25f, 1.0f)
 
     val isTransitioning: Boolean
@@ -49,16 +45,16 @@ class CupertinoSwipeBackState(
     val progress: Float
         get() = if (screenWidthPx > 0f) (currentOffset / screenWidthPx).coerceIn(0f, 1f) else 0f
 
-    suspend fun push(target: AppRoute, onCommit: (AppRoute) -> Unit) {
+    suspend fun push(onCommit: () -> Unit) {
+        if (isTransitioning) return
         if (screenWidthPx <= 0f) {
-            onCommit(target)
+            onCommit()
             return
         }
 
-        // 立即提交目標路由至 backStack，保證 Single Source of Truth，杜絕異步競態倒置
         motionState = CupertinoMotionState.PUSHING
         currentOffset = screenWidthPx
-        onCommit(target)
+        onCommit()
 
         val anim = Animatable(screenWidthPx)
         anim.animateTo(
@@ -73,16 +69,15 @@ class CupertinoSwipeBackState(
     }
 
     /**
-     * 重設所有過渡狀態回到 IDLE，防止競態條件或 replace 時遺留過渡殘影。
+     * 重設所有過渡狀態回到 IDLE，防止 replace 時遺留過渡殘影。
      */
     fun snapToIdle() {
         currentOffset = 0f
-        pushTarget = null
         motionState = CupertinoMotionState.IDLE
     }
 
-    suspend fun pop(backStackSize: Int, onCommit: () -> Unit) {
-        if (isTransitioning || backStackSize <= 1 || screenWidthPx <= 0f) return
+    suspend fun pop(canPop: Boolean, onCommit: () -> Unit) {
+        if (isTransitioning || !canPop || screenWidthPx <= 0f) return
 
         motionState = CupertinoMotionState.POPPING
         currentOffset = 0f
@@ -100,8 +95,8 @@ class CupertinoSwipeBackState(
         motionState = CupertinoMotionState.IDLE
     }
 
-    fun onDragStart(backStackSize: Int): Boolean {
-        if (motionState != CupertinoMotionState.IDLE || backStackSize <= 1 || screenWidthPx <= 0f) {
+    fun onDragStart(canPop: Boolean): Boolean {
+        if (motionState != CupertinoMotionState.IDLE || !canPop || screenWidthPx <= 0f) {
             return false
         }
         motionState = CupertinoMotionState.DRAGGING

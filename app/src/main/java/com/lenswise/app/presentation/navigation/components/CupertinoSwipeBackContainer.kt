@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
@@ -26,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.lenswise.app.presentation.navigation.contract.CupertinoNavigator
 import com.lenswise.app.presentation.navigation.contract.LocalCupertinoNavigator
 import com.lenswise.app.presentation.navigation.model.AppRoute
+import com.lenswise.app.presentation.navigation.model.NavBackStack
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
@@ -44,17 +46,15 @@ fun Modifier.touchShield(enabled: Boolean): Modifier = if (!enabled) this else {
 /**
  * 企業級 iOS 風格平滑向右滑動返回容器 (CupertinoSwipeBackContainer)。
  *
- * 核心保證：
- * 1. 雙層視口隔離渲染 (Dual-Layer Viewport)：底層 33% 視差位移 + 25% 漸變深色 Scrim 遮罩 + 強制觸控護盾。
- * 2. 根座標手勢引擎 (Root-Level Input Engine)：掛載於宿主絕對靜止根節點，杜絕座標反饋震盪。
- * 3. 嚴格 36dp 邊緣閾值與斜率檢測，零誤觸，零上一頁按鈕依賴。
+ * 核心架構保證：
+ * 1. Keyed Layer Stack：以 [NavEntry.id] 為 Compose key 渲染可見視窗 (最多 2 層)，
+ *    頁面於底層與頂層間切換時，Composition 與 SaveableStateProvider 永不搬移或銷毀。
+ * 2. 雙層視口效果：底層 33% 視差位移 + 25% 漸變深色 Scrim 遮罩 + 強制觸控護盾。
+ * 3. 根座標手勢引擎：掛載於宿主靜止根節點，嚴格 36dp 邊緣閾值與斜率檢測。
  */
 @Composable
 fun CupertinoSwipeBackContainer(
-    backStack: List<AppRoute>,
-    onPushRoute: (AppRoute) -> Unit,
-    onPopRoute: () -> Unit,
-    onReplaceRoute: (AppRoute) -> Unit = { onPushRoute(it) },
+    backStack: NavBackStack,
     modifier: Modifier = Modifier,
     content: @Composable (route: AppRoute) -> Unit
 ) {
@@ -66,31 +66,29 @@ fun CupertinoSwipeBackContainer(
         val screenWidthPx = constraints.maxWidth.toFloat()
         state.screenWidthPx = screenWidthPx
 
-        val navigator = remember(state, backStack.size) {
+        val navigator = remember(state, backStack, saveableStateHolder) {
             object : CupertinoNavigator {
                 override fun push(route: AppRoute) {
                     scope.launch {
-                        state.push(route) { onPushRoute(it) }
+                        state.push { backStack.push(route) }
                     }
                 }
+
                 override fun pop() {
                     scope.launch {
-                        state.pop(backStack.size) {
-                            val popped = backStack.lastOrNull()
-                            onPopRoute()
-                            if (popped != null) {
-                                saveableStateHolder.removeState(popped.key)
+                        state.pop(backStack.canPop) {
+                            backStack.pop()?.let { popped ->
+                                saveableStateHolder.removeState(popped.id)
                             }
                         }
                     }
                 }
+
                 override fun replace(route: AppRoute) {
                     scope.launch {
                         state.snapToIdle()
-                        val popped = backStack.lastOrNull()
-                        onReplaceRoute(route)
-                        if (popped != null) {
-                            saveableStateHolder.removeState(popped.key)
+                        backStack.replace(route)?.let { replaced ->
+                            saveableStateHolder.removeState(replaced.id)
                         }
                     }
                 }
@@ -98,29 +96,18 @@ fun CupertinoSwipeBackContainer(
         }
 
         // 系統返回鍵攔截 (BackHandler)
-        BackHandler(enabled = backStack.size > 1 && !state.isTransitioning) {
+        BackHandler(enabled = backStack.canPop && !state.isTransitioning) {
             scope.launch {
-                state.pop(backStack.size) {
-                    val popped = backStack.lastOrNull()
-                    onPopRoute()
-                    if (popped != null) {
-                        saveableStateHolder.removeState(popped.key)
+                state.pop(backStack.canPop) {
+                    backStack.pop()?.let { popped ->
+                        saveableStateHolder.removeState(popped.id)
                     }
                 }
             }
         }
 
-        // 計算目前需要參與渲染的底層與頂層路由
-        val underlyingRoute: AppRoute? = when {
-            state.pushTarget != null -> backStack.lastOrNull()
-            backStack.size > 1 -> backStack[backStack.size - 2]
-            else -> null
-        }
-
-        val topRoute: AppRoute = when {
-            state.pushTarget != null -> state.pushTarget!!
-            else -> backStack.lastOrNull() ?: AppRoute.Scanner
-        }
+        val visibleEntries = backStack.visibleEntries(windowSize = 2)
+        val topRoute = backStack.topEntry.route
 
         val topTranslationX = state.currentOffset
         val progress = state.progress
@@ -128,73 +115,61 @@ fun CupertinoSwipeBackContainer(
         val scrimAlpha = 0.25f * (1f - progress)
 
         CompositionLocalProvider(LocalCupertinoNavigator provides navigator) {
-            // Layer 3: Dual-Layer Viewport
-
-            // 1. 底層前一頁畫面 (Underlying Screen) 渲染
-            if (underlyingRoute != null && (state.isTransitioning || backStack.size > 1)) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer {
-                            translationX = underlyingTranslationX
-                        }
-                        .touchShield(enabled = backStack.size > 1 || state.isTransitioning)
-                ) {
-                    saveableStateHolder.SaveableStateProvider(key = underlyingRoute.key) {
-                        content(underlyingRoute)
-                    }
-
-                    if (scrimAlpha > 0.001f) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(Color.Black.copy(alpha = scrimAlpha))
-                        )
-                    }
-                }
-            }
-
-            // 2. 頂層當前畫面 (Top Screen) 渲染
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        translationX = topTranslationX
-                    }
-            ) {
-                // 左側 16dp 縱深立體陰影
-                if (topTranslationX > 0f) {
+            // Layer 3: Keyed Layer Stack Viewport (最多渲染底層與頂層共 2 層)
+            visibleEntries.forEachIndexed { index, entry ->
+                val isTop = index == visibleEntries.lastIndex
+                key(entry.id) {
                     Box(
                         modifier = Modifier
-                            .width(16.dp)
-                            .fillMaxHeight()
-                            .align(Alignment.CenterStart)
-                            .offset(x = (-16).dp)
-                            .background(
-                                brush = Brush.horizontalGradient(
-                                    colors = listOf(
-                                        Color.Transparent,
-                                        Color.Black.copy(alpha = 0.22f)
-                                    )
-                                )
-                            )
-                    )
-                }
+                            .fillMaxSize()
+                            .graphicsLayer {
+                                translationX = if (isTop) topTranslationX else underlyingTranslationX
+                            }
+                            .touchShield(enabled = !isTop)
+                    ) {
+                        saveableStateHolder.SaveableStateProvider(key = entry.id) {
+                            content(entry.route)
+                        }
 
-                saveableStateHolder.SaveableStateProvider(key = topRoute.key) {
-                    content(topRoute)
+                        // 頂層左側 16dp 縱深立體陰影
+                        if (isTop && topTranslationX > 0f) {
+                            Box(
+                                modifier = Modifier
+                                    .width(16.dp)
+                                    .fillMaxHeight()
+                                    .align(Alignment.CenterStart)
+                                    .offset(x = (-16).dp)
+                                    .background(
+                                        brush = Brush.horizontalGradient(
+                                            colors = listOf(
+                                                Color.Transparent,
+                                                Color.Black.copy(alpha = 0.22f)
+                                            )
+                                        )
+                                    )
+                            )
+                        }
+
+                        // 底層漸變深色 Scrim 遮罩
+                        if (!isTop && scrimAlpha > 0.001f) {
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(Color.Black.copy(alpha = scrimAlpha))
+                            )
+                        }
+                    }
                 }
             }
 
             // Layer 2: Root-Level Input Engine (根座標手勢引擎)
-            // 當前畫面若明確停用右滑返回（如 CapturedViewer），則完全不攔截邊緣手勢
-            if ((backStack.size > 1 && topRoute.isSwipeBackEnabled) || state.isTransitioning) {
+            if ((backStack.canPop && topRoute.isSwipeBackEnabled) || state.isTransitioning) {
                 Box(
                     modifier = Modifier
                         .fillMaxHeight()
                         .width(36.dp)
                         .align(Alignment.CenterStart)
-                        .pointerInput(state, backStack.size, topRoute.isSwipeBackEnabled) {
+                        .pointerInput(state, backStack, saveableStateHolder) {
                             val velocityTracker = VelocityTracker()
                             val edgeThresholdPx = 36.dp.toPx()
                             val touchSlop = viewConfiguration.touchSlop
@@ -202,8 +177,16 @@ fun CupertinoSwipeBackContainer(
                             coroutineScope {
                                 while (isActive) {
                                     awaitPointerEventScope {
-                                        val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
-                                        if (down.position.x > edgeThresholdPx || state.isTransitioning || backStack.size <= 1 || !topRoute.isSwipeBackEnabled) {
+                                        val down = awaitFirstDown(
+                                            requireUnconsumed = false,
+                                            pass = PointerEventPass.Initial
+                                        )
+                                        if (
+                                            down.position.x > edgeThresholdPx ||
+                                            state.isTransitioning ||
+                                            !backStack.canPop ||
+                                            !backStack.topEntry.route.isSwipeBackEnabled
+                                        ) {
                                             return@awaitPointerEventScope
                                         }
 
@@ -225,10 +208,8 @@ fun CupertinoSwipeBackContainer(
                                                         val velocityX = velocityTracker.calculateVelocity().x
                                                         launch {
                                                             state.onDragEnd(velocityX) {
-                                                                val popped = backStack.lastOrNull()
-                                                                onPopRoute()
-                                                                if (popped != null) {
-                                                                    saveableStateHolder.removeState(popped.key)
+                                                                backStack.pop()?.let { popped ->
+                                                                    saveableStateHolder.removeState(popped.id)
                                                                 }
                                                             }
                                                         }
@@ -242,7 +223,7 @@ fun CupertinoSwipeBackContainer(
 
                                                 if (!isGestureClaimed) {
                                                     if (totalDeltaX > touchSlop && totalDeltaX > kotlin.math.abs(totalDeltaY) * 1.1f) {
-                                                        isGestureClaimed = state.onDragStart(backStack.size)
+                                                        isGestureClaimed = state.onDragStart(backStack.canPop)
                                                         if (isGestureClaimed) {
                                                             change.consume()
                                                             state.setDragOffset(totalDeltaX - touchSlop)

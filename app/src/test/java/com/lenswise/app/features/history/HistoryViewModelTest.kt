@@ -1,5 +1,8 @@
 package com.lenswise.app.features.history
 
+import com.lenswise.app.domain.model.history.HistoryTab
+import com.lenswise.app.domain.model.history.toHistoryTab
+import com.lenswise.app.domain.scanner.ScannerMode
 import com.lenswise.app.features.comparison.data.ComparisonHistoryRepository
 import com.lenswise.app.features.history.presentation.HistoryViewModel
 import com.lenswise.app.features.menu.data.MenuHistoryRepository
@@ -34,24 +37,32 @@ class HistoryViewModelTest {
             productRepo = productRepo,
             comparisonRepo = comparisonRepo,
             menuRepo = menuRepo,
-            initialTab = 0,
+            initialTab = HistoryTab.RECEIPT,
             scope = CoroutineScope(Dispatchers.Unconfined)
         )
     }
 
     @Test
     fun `initial state respects initialTab and clear drawer closed`() {
-        assertEquals(0, viewModel.uiState.value.selectedTabIndex)
+        assertEquals(HistoryTab.RECEIPT, viewModel.uiState.value.selectedTab)
         assertFalse(viewModel.uiState.value.showClearDrawer)
     }
 
     @Test
-    fun `selectTab updates selectedTabIndex and persists across calls`() {
-        viewModel.selectTab(2) // Select 'Comparison'
-        assertEquals(2, viewModel.uiState.value.selectedTabIndex)
+    fun `selectTab updates selectedTab and persists across calls`() {
+        viewModel.selectTab(HistoryTab.COMPARISON)
+        assertEquals(HistoryTab.COMPARISON, viewModel.uiState.value.selectedTab)
 
-        viewModel.selectTab(1) // Select 'Product'
-        assertEquals(1, viewModel.uiState.value.selectedTabIndex)
+        viewModel.selectTab(HistoryTab.PRODUCT)
+        assertEquals(HistoryTab.PRODUCT, viewModel.uiState.value.selectedTab)
+    }
+
+    @Test
+    fun `ScannerMode maps to expected HistoryTab`() {
+        assertEquals(HistoryTab.RECEIPT, ScannerMode.RECEIPT.toHistoryTab())
+        assertEquals(HistoryTab.PRODUCT, ScannerMode.PRODUCT.toHistoryTab())
+        assertEquals(HistoryTab.COMPARISON, ScannerMode.COMPARISON.toHistoryTab())
+        assertEquals(HistoryTab.MENU, ScannerMode.MENU.toHistoryTab())
     }
 
     @Test
@@ -64,7 +75,7 @@ class HistoryViewModelTest {
     }
 
     @Test
-    fun `deleteRecord dispatches to correct repository and updates deletingRecordIds`() = kotlinx.coroutines.runBlocking {
+    fun `deleteRecord dispatches to correct repository`() = kotlinx.coroutines.runBlocking {
         val receiptRecord = com.lenswise.app.domain.model.receipt.ReceiptScannerRecord(id = "rec-1")
         viewModel.deleteRecord(receiptRecord)
         Mockito.verify(receiptRepo).delete("rec-1")
@@ -76,14 +87,14 @@ class HistoryViewModelTest {
 
     @Test
     fun `clearCurrentTab only clears active repository and closes drawer`() = kotlinx.coroutines.runBlocking {
-        viewModel.selectTab(0)
+        viewModel.selectTab(HistoryTab.RECEIPT)
         viewModel.openClearDrawer()
         viewModel.clearCurrentTab()
         Mockito.verify(receiptRepo).clearAll()
         Mockito.verify(productRepo, Mockito.never()).clearAll()
         assertFalse(viewModel.uiState.value.showClearDrawer)
 
-        viewModel.selectTab(2)
+        viewModel.selectTab(HistoryTab.COMPARISON)
         viewModel.openClearDrawer()
         viewModel.clearCurrentTab()
         Mockito.verify(comparisonRepo).clearAll()

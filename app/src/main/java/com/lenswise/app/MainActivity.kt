@@ -18,11 +18,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import com.lenswise.app.domain.model.history.toHistoryTab
 import com.lenswise.app.domain.scanner.ScannerMode
 import com.lenswise.app.features.receipt.presentation.ReceiptDetailScreen
 import com.lenswise.app.features.receipt.presentation.ReceiptProcessingScreen
@@ -40,6 +40,7 @@ import com.lenswise.app.features.splash.SplashScreen
 import com.lenswise.app.presentation.navigation.components.CupertinoSwipeBackContainer
 import com.lenswise.app.presentation.navigation.contract.LocalCupertinoNavigator
 import com.lenswise.app.presentation.navigation.model.AppRoute
+import com.lenswise.app.presentation.navigation.model.rememberNavBackStack
 import com.lenswise.app.presentation.notification.GlobalNotificationOverlay
 import com.lenswise.app.presentation.notification.NotificationController
 import com.lenswise.app.presentation.theme.LensWiseTheme
@@ -112,11 +113,6 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-val AppRouteListSaver: Saver<List<AppRoute>, ArrayList<AppRoute>> = Saver(
-    save = { list -> ArrayList(list) },
-    restore = { list -> list.ifEmpty { listOf(AppRoute.Scanner) } }
-)
-
 @Composable
 fun AppNavigation(
     scannerViewModel: ScannerViewModel,
@@ -127,29 +123,12 @@ fun AppNavigation(
     menuScannerViewModel: com.lenswise.app.features.menu.presentation.MenuScannerViewModel,
     historyViewModel: com.lenswise.app.features.history.presentation.HistoryViewModel
 ) {
-    var backStack by rememberSaveable(stateSaver = AppRouteListSaver) {
-        mutableStateOf(listOf(AppRoute.Scanner))
-    }
+    val backStack = rememberNavBackStack(initialRoute = AppRoute.Scanner)
 
     val context = LocalContext.current
     val app = context.applicationContext as LensWiseApplication
 
-    CupertinoSwipeBackContainer(
-        backStack = backStack,
-        onPushRoute = { route -> backStack = backStack + route },
-        onPopRoute = {
-            if (backStack.size > 1) {
-                backStack = backStack.dropLast(1)
-            }
-        },
-        onReplaceRoute = { route ->
-            backStack = if (backStack.isNotEmpty()) {
-                backStack.dropLast(1) + route
-            } else {
-                listOf(route)
-            }
-        }
-    ) { route ->
+    CupertinoSwipeBackContainer(backStack = backStack) { route ->
         val navigator = LocalCupertinoNavigator.current
 
         when (route) {
@@ -158,14 +137,8 @@ fun AppNavigation(
                     viewModel = scannerViewModel,
                     onNavigateToSettings = { navigator.push(AppRoute.Settings) },
                     onNavigateToHistory = {
-                        val tabIdx = when (scannerViewModel.uiState.value.currentMode) {
-                            ScannerMode.RECEIPT -> 0
-                            ScannerMode.PRODUCT -> 1
-                            ScannerMode.COMPARISON -> 2
-                            ScannerMode.MENU -> 3
-                        }
-                        historyViewModel.selectTab(tabIdx)
-                        navigator.push(AppRoute.History(initialTab = tabIdx))
+                        historyViewModel.selectTab(scannerViewModel.uiState.value.currentMode.toHistoryTab())
+                        navigator.push(AppRoute.History)
                     },
                     onNavigateToViewer = { navigator.push(AppRoute.CapturedViewer) },
                     onStartAnalysis = { mode, images ->
@@ -294,7 +267,6 @@ fun AppNavigation(
             }
             is AppRoute.History -> {
                 HistoryScreen(
-                    initialTab = route.initialTab,
                     viewModel = historyViewModel,
                     onNavigateToReceiptDetail = { record ->
                         navigator.push(AppRoute.ReceiptDetail(record = record, isLiveSession = false))
