@@ -104,15 +104,30 @@ fun MenuHistoryCard(
 
                 Spacer(modifier = Modifier.height(4.dp))
 
-                Text(
-                    text = record.displaySubtitle,
-                    style = AppTypography.itemValue.copy(
-                        fontSize = 14.sp,
-                        color = AppColors.primary
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = record.displaySubtitle,
+                        style = AppTypography.itemValue.copy(
+                            fontSize = 14.sp,
+                            color = AppColors.primary
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+
+                    val loc = record.location
+                    if (loc != null) {
+                        Spacer(modifier = Modifier.width(4.dp))
+                        RecordLocationIconButton(
+                            location = loc,
+                            label = record.displayTitle
+                        )
+                    }
+                }
             }
 
             Icon(

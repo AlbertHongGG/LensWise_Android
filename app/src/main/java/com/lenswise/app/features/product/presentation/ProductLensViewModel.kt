@@ -59,7 +59,7 @@ class ProductLensViewModel(
             initializer {
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as LensWiseApplication
                 val settingsRepo = SettingsPreferencesRepository(app)
-                val service = ProductLensService(app, app.productHistoryRepository)
+                val service = ProductLensService(app, app.productHistoryRepository, app.locationService)
                 ProductLensViewModel(
                     agentFactory = {
                         val provider = AiProviderFactory.createProviderForAgent(

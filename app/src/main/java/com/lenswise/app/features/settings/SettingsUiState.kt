@@ -35,6 +35,7 @@ data class SettingsUiState(
     val isNotificationLogEnabled: Boolean = true,
     val isApiLogEnabled: Boolean = true,
     val isAiAgentEnabled: Boolean = true,
+    val isLocationTaggingEnabled: Boolean = false,
     val targetLanguage: TargetLanguage = TargetLanguage.TRADITIONAL_CHINESE,
     val backupState: BackupOperationState = BackupOperationState.Idle
 )

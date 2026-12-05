@@ -4,6 +4,7 @@ import android.os.Parcelable
 import com.lenswise.app.core.ai.model.ChatMessage
 import com.lenswise.app.core.util.AmountFormatter
 import com.lenswise.app.domain.model.history.IHistoryRecord
+import com.lenswise.app.domain.model.location.RecordLocation
 import kotlinx.parcelize.IgnoredOnParcel
 import kotlinx.parcelize.Parcelize
 import kotlinx.serialization.Serializable
@@ -28,7 +29,8 @@ data class ReceiptScannerRecord(
     val totalAmount: Double = 0.0,
     override val imagePaths: List<String> = emptyList(),
     val chatHistory: List<ChatMessage> = emptyList(),
-    val exportedAt: Long? = null
+    val exportedAt: Long? = null,
+    override val location: RecordLocation? = null
 ) : IHistoryRecord, Parcelable {
 
     @IgnoredOnParcel

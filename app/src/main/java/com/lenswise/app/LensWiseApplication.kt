@@ -55,6 +55,10 @@ class LensWiseApplication : Application(), ImageLoaderFactory {
         private set
     lateinit var receiptBookkeepingService: com.lenswise.app.features.receipt.service.ReceiptBookkeepingService
         private set
+    lateinit var settingsPreferencesRepository: com.lenswise.app.core.storage.SettingsPreferencesRepository
+        private set
+    lateinit var locationService: com.lenswise.app.core.location.LocationService
+        private set
 
     override fun onCreate() {
         super.onCreate()
@@ -77,6 +81,11 @@ class LensWiseApplication : Application(), ImageLoaderFactory {
         receiptBookkeepingService = com.lenswise.app.features.receipt.service.ReceiptBookkeepingService(
             gateway = com.lenswise.app.features.receipt.data.bookkeeping.AndroidEquityTrackerGateway(this),
             historyRepository = receiptHistoryRepository
+        )
+        settingsPreferencesRepository = com.lenswise.app.core.storage.SettingsPreferencesRepository(this)
+        locationService = com.lenswise.app.core.location.AndroidLocationService(
+            appContext = this,
+            preferencesDataSource = settingsPreferencesRepository
         )
 
         com.lenswise.app.presentation.notification.NotificationController.addListener { type, message ->

@@ -14,7 +14,8 @@ class SettingsViewModelTest {
         private var dark: Boolean = true,
         private var notif: Boolean = true,
         private var api: Boolean = true,
-        private var lang: TargetLanguage = TargetLanguage.TRADITIONAL_CHINESE
+        private var lang: TargetLanguage = TargetLanguage.TRADITIONAL_CHINESE,
+        private var locationTagging: Boolean = false
     ) : SettingsPreferencesDataSource {
         override fun isDarkMode(): Boolean = dark
         override fun setDarkMode(enabled: Boolean) { dark = enabled }
@@ -24,6 +25,8 @@ class SettingsViewModelTest {
         override fun setApiLogEnabled(enabled: Boolean) { api = enabled }
         override fun getTargetLanguage(): TargetLanguage = lang
         override fun setTargetLanguage(language: TargetLanguage) { lang = language }
+        override fun isLocationTaggingEnabled(): Boolean = locationTagging
+        override fun setLocationTaggingEnabled(enabled: Boolean) { locationTagging = enabled }
     }
 
     private class FakeAiConfigRepository(

@@ -55,6 +55,7 @@ class SettingsViewModel(
             isNotificationLogEnabled = preferencesDataSource.isNotificationLogEnabled(),
             isApiLogEnabled = preferencesDataSource.isApiLogEnabled(),
             isAiAgentEnabled = aiConfigRepository.configState.value.isAiAgentEnabled,
+            isLocationTaggingEnabled = preferencesDataSource.isLocationTaggingEnabled(),
             targetLanguage = preferencesDataSource.getTargetLanguage()
         )
     )
@@ -91,6 +92,17 @@ class SettingsViewModel(
     fun setTargetLanguage(language: TargetLanguage) {
         _uiState.update { it.copy(targetLanguage = language) }
         preferencesDataSource.setTargetLanguage(language)
+    }
+
+    fun setLocationTaggingEnabled(enabled: Boolean) {
+        _uiState.update { it.copy(isLocationTaggingEnabled = enabled) }
+        preferencesDataSource.setLocationTaggingEnabled(enabled)
+    }
+
+    fun syncLocationPermission(hasPermission: Boolean) {
+        if (!hasPermission && _uiState.value.isLocationTaggingEnabled) {
+            setLocationTaggingEnabled(false)
+        }
     }
 
     fun getDefaultBackupFileName(): String {
@@ -218,6 +230,7 @@ private object DefaultInMemorySettingsDataSource : SettingsPreferencesDataSource
     private var notif = true
     private var api = true
     private var lang: TargetLanguage = TargetLanguage.TRADITIONAL_CHINESE
+    private var locationTagging = false
 
     override fun isDarkMode(): Boolean = dark
     override fun setDarkMode(enabled: Boolean) { dark = enabled }
@@ -227,6 +240,8 @@ private object DefaultInMemorySettingsDataSource : SettingsPreferencesDataSource
     override fun setApiLogEnabled(enabled: Boolean) { api = enabled }
     override fun getTargetLanguage(): TargetLanguage = lang
     override fun setTargetLanguage(language: TargetLanguage) { lang = language }
+    override fun isLocationTaggingEnabled(): Boolean = locationTagging
+    override fun setLocationTaggingEnabled(enabled: Boolean) { locationTagging = enabled }
 }
 
 private fun createDefaultPreferencesDataSource(): SettingsPreferencesDataSource {

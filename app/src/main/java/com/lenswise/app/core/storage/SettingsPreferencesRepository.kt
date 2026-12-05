@@ -49,11 +49,20 @@ class SettingsPreferencesRepository(
         prefs.edit().putString(KEY_TARGET_LANGUAGE, language.name).apply()
     }
 
+    override fun isLocationTaggingEnabled(): Boolean {
+        return prefs.getBoolean(KEY_LOCATION_TAGGING, false)
+    }
+
+    override fun setLocationTaggingEnabled(enabled: Boolean) {
+        prefs.edit().putBoolean(KEY_LOCATION_TAGGING, enabled).apply()
+    }
+
     companion object {
         private const val PREFS_NAME = "lenswise_settings"
         private const val KEY_DARK_MODE = "pref_dark_mode"
         private const val KEY_NOTIFICATION_LOG = "pref_notification_logging_enabled"
         private const val KEY_API_LOG = "pref_api_logging_enabled"
         private const val KEY_TARGET_LANGUAGE = "pref_target_language"
+        private const val KEY_LOCATION_TAGGING = "pref_location_tagging_enabled"
     }
 }

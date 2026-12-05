@@ -17,6 +17,10 @@
     <!-- Audio & Voice Recognition -->
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
 
+    <!-- Location (Optional GPS Tagging) -->
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+
     <!-- Haptics -->
     <uses-permission android:name="android.permission.VIBRATE" />
 
@@ -26,6 +30,7 @@
     <queries>
         <package android:name="com.jasonhong.equitytracker" />
         <provider android:authorities="com.jasonhong.equitytracker.receipt.import" />
+        <package android:name="com.google.android.apps.maps" />
     </queries>
 
     <application

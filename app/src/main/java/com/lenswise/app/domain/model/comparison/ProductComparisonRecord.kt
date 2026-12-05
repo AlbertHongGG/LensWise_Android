@@ -3,6 +3,7 @@ package com.lenswise.app.domain.model.comparison
 import android.os.Parcelable
 import com.lenswise.app.core.ai.model.ChatMessage
 import com.lenswise.app.domain.model.history.IHistoryRecord
+import com.lenswise.app.domain.model.location.RecordLocation
 import kotlinx.parcelize.Parcelize
 import kotlinx.serialization.Serializable
 import java.util.UUID
@@ -21,7 +22,8 @@ data class ProductComparisonRecord(
     val products: List<ComparisonProduct> = emptyList(),
     val comparisonPoints: List<ComparisonPoint> = emptyList(),
     override val imagePaths: List<String> = emptyList(),
-    val chatHistory: List<ChatMessage> = emptyList()
+    val chatHistory: List<ChatMessage> = emptyList(),
+    override val location: RecordLocation? = null
 ) : IHistoryRecord, Parcelable {
 
     override val displayTitle: String

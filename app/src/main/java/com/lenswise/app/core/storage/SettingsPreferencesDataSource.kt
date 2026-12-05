@@ -18,4 +18,7 @@ interface SettingsPreferencesDataSource {
 
     fun getTargetLanguage(): TargetLanguage
     fun setTargetLanguage(language: TargetLanguage)
+
+    fun isLocationTaggingEnabled(): Boolean
+    fun setLocationTaggingEnabled(enabled: Boolean)
 }

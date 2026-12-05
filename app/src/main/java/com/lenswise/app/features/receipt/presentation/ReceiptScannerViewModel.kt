@@ -95,7 +95,7 @@ class ReceiptScannerViewModel(
             initializer {
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as LensWiseApplication
                 val settingsRepo = SettingsPreferencesRepository(app)
-                val service = ReceiptScannerService(app, app.receiptHistoryRepository)
+                val service = ReceiptScannerService(app, app.receiptHistoryRepository, app.locationService)
                 ReceiptScannerViewModel(
                     agentFactory = {
                         val provider = AiProviderFactory.createProviderForAgent(

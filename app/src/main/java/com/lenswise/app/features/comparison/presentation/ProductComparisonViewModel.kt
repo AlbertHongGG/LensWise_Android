@@ -59,7 +59,7 @@ class ProductComparisonViewModel(
             initializer {
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as LensWiseApplication
                 val settingsRepo = SettingsPreferencesRepository(app)
-                val service = ProductComparisonService(app, app.comparisonHistoryRepository)
+                val service = ProductComparisonService(app, app.comparisonHistoryRepository, app.locationService)
                 ProductComparisonViewModel(
                     agentFactory = {
                         val provider = AiProviderFactory.createProviderForAgent(

@@ -59,7 +59,7 @@ class MenuScannerViewModel(
             initializer {
                 val app = this[ViewModelProvider.AndroidViewModelFactory.APPLICATION_KEY] as LensWiseApplication
                 val settingsRepo = SettingsPreferencesRepository(app)
-                val service = MenuScannerService(app, app.menuHistoryRepository)
+                val service = MenuScannerService(app, app.menuHistoryRepository, app.locationService)
                 MenuScannerViewModel(
                     agentFactory = {
                         val provider = AiProviderFactory.createProviderForAgent(

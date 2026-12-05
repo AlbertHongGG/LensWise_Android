@@ -139,6 +139,15 @@ fun ReceiptHistoryCard(
                             onClick = onBookkeepingClick
                         )
                     }
+
+                    val loc = record.location
+                    if (loc != null) {
+                        Spacer(modifier = Modifier.width(2.dp))
+                        RecordLocationIconButton(
+                            location = loc,
+                            label = record.displayTitle
+                        )
+                    }
                 }
             }
 

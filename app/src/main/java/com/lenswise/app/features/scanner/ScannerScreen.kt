@@ -1,8 +1,10 @@
 package com.lenswise.app.features.scanner
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.Animatable
@@ -29,12 +31,15 @@ import dev.chrisbanes.haze.haze
 import com.lenswise.app.LensWiseApplication
 import com.lenswise.app.core.camera.CameraService
 import com.lenswise.app.core.media.MediaAccessManager
+import com.lenswise.app.domain.model.location.LocationPreconditionStatus
 import com.lenswise.app.features.scanner.components.CameraGestureMath
 import com.lenswise.app.features.scanner.components.CameraViewfinder
 import com.lenswise.app.features.scanner.components.ScannerBottomControls
 import com.lenswise.app.features.scanner.components.ScannerTopBar
 import com.lenswise.app.features.scanner.gallery.CustomGalleryBottomSheet
 import com.lenswise.app.features.scanner.gallery.GalleryPickerViewModel
+import com.lenswise.app.presentation.components.location.LocationPreconditionSheet
+import com.lenswise.app.presentation.components.location.LocationSheetMode
 import com.lenswise.app.presentation.notification.NotificationController
 import androidx.lifecycle.viewmodel.compose.viewModel
 import kotlinx.coroutines.delay
@@ -52,9 +57,11 @@ fun ScannerScreen(
     val haptic = LocalHapticFeedback.current
     val uiState by viewModel.uiState.collectAsState()
     val cameraService: CameraService = remember { LensWiseApplication.instance.cameraService }
+    val locationService = remember { LensWiseApplication.instance.locationService }
     val cameraControlState by cameraService.controlState.collectAsState()
     val hazeState = remember { HazeState() }
     var showCustomGallery by remember { mutableStateOf(false) }
+    var pendingLocationSheet by remember { mutableStateOf<LocationSheetMode?>(null) }
 
     var isZoomGestureActive by remember { mutableStateOf(false) }
     var zoomPillVisible by remember { mutableStateOf(false) }
@@ -108,6 +115,43 @@ fun ScannerScreen(
         }
     }
 
+    // 3. 定位權限與系統 GPS 設定返回重檢器
+    val gpsSettingsLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.StartActivityForResult()
+    ) {
+        when (locationService.checkPrecondition()) {
+            LocationPreconditionStatus.READY,
+            LocationPreconditionStatus.DISABLED -> {
+                pendingLocationSheet = null
+                viewModel.triggerAnalysis(onStartAnalysis)
+            }
+            LocationPreconditionStatus.GPS_DISABLED -> {
+                NotificationController.showWarning("GPS 定位仍未開啟")
+            }
+            LocationPreconditionStatus.PERMISSION_REQUIRED -> {
+                pendingLocationSheet = LocationSheetMode.PERMISSION_REQUIRED
+            }
+        }
+    }
+
+    val locationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        when (locationService.checkPrecondition()) {
+            LocationPreconditionStatus.READY,
+            LocationPreconditionStatus.DISABLED -> {
+                pendingLocationSheet = null
+                viewModel.triggerAnalysis(onStartAnalysis)
+            }
+            LocationPreconditionStatus.GPS_DISABLED -> {
+                pendingLocationSheet = LocationSheetMode.GPS_DISABLED
+            }
+            LocationPreconditionStatus.PERMISSION_REQUIRED -> {
+                NotificationController.showWarning("未取得定位權限，可選擇略過地點直接分析")
+            }
+        }
+    }
+
     Box(modifier = modifier.fillMaxSize()) {
         // 1. 全螢幕相機視口 (相簿開啟時自動休眠 unbind，100% 釋放 45% CPU/GPU 算力予相簿滑動)
         CameraViewfinder(
@@ -156,7 +200,22 @@ fun ScannerScreen(
                 }
             },
             onOpenViewer = onNavigateToViewer,
-            onTriggerAnalysis = { viewModel.triggerAnalysis(onStartAnalysis) },
+            onTriggerAnalysis = {
+                if (!uiState.canTriggerAnalysis) {
+                    viewModel.triggerAnalysis(onStartAnalysis)
+                } else {
+                    when (locationService.checkPrecondition()) {
+                        LocationPreconditionStatus.READY,
+                        LocationPreconditionStatus.DISABLED -> viewModel.triggerAnalysis(onStartAnalysis)
+                        LocationPreconditionStatus.GPS_DISABLED -> {
+                            pendingLocationSheet = LocationSheetMode.GPS_DISABLED
+                        }
+                        LocationPreconditionStatus.PERMISSION_REQUIRED -> {
+                            pendingLocationSheet = LocationSheetMode.PERMISSION_REQUIRED
+                        }
+                    }
+                }
+            },
             onSelectMode = { viewModel.setMode(it) },
             modifier = Modifier.align(Alignment.BottomCenter)
         )
@@ -169,6 +228,33 @@ fun ScannerScreen(
                     viewModel.onImagesPicked(uris)
                 },
                 viewModel = galleryPickerViewModel
+            )
+        }
+
+        // 5. 分析前 GPS / 定位權限守門面板
+        val sheetMode = pendingLocationSheet
+        if (sheetMode != null) {
+            LocationPreconditionSheet(
+                mode = sheetMode,
+                primaryActionText = if (sheetMode == LocationSheetMode.GPS_DISABLED) "前往開啟定位" else "授予定位權限",
+                secondaryActionText = "略過地點，直接分析",
+                onPrimaryAction = {
+                    if (sheetMode == LocationSheetMode.GPS_DISABLED) {
+                        gpsSettingsLauncher.launch(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))
+                    } else {
+                        locationPermissionLauncher.launch(
+                            arrayOf(
+                                Manifest.permission.ACCESS_FINE_LOCATION,
+                                Manifest.permission.ACCESS_COARSE_LOCATION
+                            )
+                        )
+                    }
+                },
+                onSecondaryAction = {
+                    pendingLocationSheet = null
+                    viewModel.triggerAnalysis(onStartAnalysis)
+                },
+                onDismissRequest = { pendingLocationSheet = null }
             )
         }
     }
