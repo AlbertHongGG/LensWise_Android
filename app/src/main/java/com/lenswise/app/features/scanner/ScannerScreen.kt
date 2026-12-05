@@ -236,8 +236,8 @@ fun ScannerScreen(
         if (sheetMode != null) {
             LocationPreconditionSheet(
                 mode = sheetMode,
-                primaryActionText = if (sheetMode == LocationSheetMode.GPS_DISABLED) "前往開啟定位" else "授予定位權限",
-                secondaryActionText = "略過地點，直接分析",
+                primaryActionText = if (sheetMode == LocationSheetMode.GPS_DISABLED) "開啟定位" else "授予權限",
+                secondaryActionText = "略過",
                 onPrimaryAction = {
                     if (sheetMode == LocationSheetMode.GPS_DISABLED) {
                         gpsSettingsLauncher.launch(Intent(Settings.ACTION_LOCATION_SOURCE_SETTINGS))

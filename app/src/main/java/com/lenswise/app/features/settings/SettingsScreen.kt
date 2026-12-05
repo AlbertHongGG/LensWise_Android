@@ -155,8 +155,8 @@ fun SettingsScreen(
     if (showLocationPermissionGuide) {
         LocationPreconditionSheet(
             mode = LocationSheetMode.PERMISSION_REQUIRED,
-            primaryActionText = "前往應用程式設定",
-            secondaryActionText = "暫不開啟",
+            primaryActionText = "前往設定",
+            secondaryActionText = "取消",
             onPrimaryAction = {
                 showLocationPermissionGuide = false
                 awaitingAppSettingsReturn = true
