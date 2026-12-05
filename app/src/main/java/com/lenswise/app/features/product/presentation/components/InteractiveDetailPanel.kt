@@ -22,10 +22,17 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.outlined.Cancel
 import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.Checkroom
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Medication
 import androidx.compose.material.icons.outlined.PeopleOutline
-import androidx.compose.material.icons.outlined.Science
+import androidx.compose.material.icons.outlined.Restaurant
+import androidx.compose.material.icons.outlined.Spa
+import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -44,6 +51,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.chrisbanes.haze.HazeState
+import com.lenswise.app.domain.model.product.ProductCategory
 import com.lenswise.app.domain.model.product.ProductLensRecord
 import com.lenswise.app.presentation.components.GlassActionButton
 import com.lenswise.app.presentation.components.sheet.LensWiseAdjustableDrawer
@@ -63,23 +71,23 @@ fun InteractiveDetailPanel(
     modifier: Modifier = Modifier,
     hazeState: HazeState? = null
 ) {
-    var showIngredientsSheet by remember { mutableStateOf(false) }
+    var showDetailsSheet by remember { mutableStateOf(false) }
     var showProsConsSheet by remember { mutableStateOf(false) }
 
-    // 直接依據 record 屬性動態判定，徹底消除 derivedStateOf 靜態鎖死導致串流無法顯現的根本缺陷
-    val hasIngredients = record.ingredients.isNotEmpty() || record.allergenAlerts.isNotEmpty()
+    val hasDetails = record.detailSections.isNotEmpty() || record.cautions.isNotEmpty()
     val hasProsCons = record.whenRecommended.isNotEmpty() || record.whenNotRecommended.isNotEmpty()
+    val detailIcon = record.category.resolveIcon()
 
     Row(
         modifier = modifier,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        if (hasIngredients) {
+        if (hasDetails) {
             GlassActionButton(
-                icon = Icons.Outlined.Science,
-                contentDescription = "成分與過敏原",
-                onClick = { showIngredientsSheet = true },
+                icon = detailIcon,
+                contentDescription = record.category.detailSheetTitle,
+                onClick = { showDetailsSheet = true },
                 hazeState = hazeState
             )
         }
@@ -101,10 +109,10 @@ fun InteractiveDetailPanel(
         )
     }
 
-    if (showIngredientsSheet) {
+    if (showDetailsSheet) {
         val isDark = isSystemInDarkTheme()
         LensWiseAdjustableDrawer(
-            onDismissRequest = { showIngredientsSheet = false },
+            onDismissRequest = { showDetailsSheet = false },
             defaultHeightRatio = 0.65f,
             maxHeightRatio = 0.90f,
             hasScrim = true,
@@ -121,14 +129,14 @@ fun InteractiveDetailPanel(
                         modifier = Modifier.padding(bottom = 16.dp)
                     ) {
                         Icon(
-                            imageVector = Icons.Outlined.Science,
+                            imageVector = detailIcon,
                             contentDescription = null,
                             tint = AppColors.primary,
                             modifier = Modifier.size(24.dp)
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
-                            text = "成分與過敏原",
+                            text = record.category.detailSheetTitle,
                             style = androidx.compose.ui.text.TextStyle(
                                 fontSize = 20.sp,
                                 fontWeight = FontWeight.Bold,
@@ -146,7 +154,7 @@ fun InteractiveDetailPanel(
                         .padding(horizontal = 24.dp)
                         .padding(bottom = 36.dp)
                 ) {
-                    IngredientsSheetBody(record = record)
+                    ProductDetailsSheetBody(record = record)
                 }
             }
         )
@@ -204,74 +212,180 @@ fun InteractiveDetailPanel(
     }
 }
 
+private fun ProductCategory.resolveIcon(): ImageVector = when (this) {
+    ProductCategory.FOOD -> Icons.Outlined.Restaurant
+    ProductCategory.MEDICINE -> Icons.Outlined.Medication
+    ProductCategory.COSMETIC -> Icons.Outlined.Spa
+    ProductCategory.APPAREL -> Icons.Outlined.Checkroom
+    ProductCategory.ELECTRONICS_TOOL -> Icons.Outlined.Build
+    ProductCategory.HOUSEHOLD -> Icons.Outlined.Home
+    ProductCategory.GENERAL -> Icons.Outlined.Info
+}
+
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun IngredientsSheetBody(record: ProductLensRecord) {
+private fun ProductDetailsSheetBody(record: ProductLensRecord) {
     val isDark = isSystemInDarkTheme()
     val scrollState = rememberScrollState()
+    val titleColor = if (isDark) Color.White else Color(0xFF111418)
+    val bodyColor = if (isDark) Color.White.copy(alpha = 0.85f) else Color(0xFF334155)
 
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .verticalScroll(scrollState)
     ) {
-        if (record.allergenAlerts.isNotEmpty()) {
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                record.allergenAlerts.forEach { alert ->
-                    Box(
-                        modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(Color(0xFFEF4444).copy(alpha = 0.12f))
-                            .border(
-                                width = 1.dp,
-                                color = Color(0xFFEF4444).copy(alpha = 0.35f),
-                                shape = RoundedCornerShape(8.dp)
+        if (record.cautions.isNotEmpty()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(
+                    imageVector = Icons.Outlined.WarningAmber,
+                    contentDescription = null,
+                    tint = Color(0xFFEF4444),
+                    modifier = Modifier.size(18.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = record.category.cautionSectionTitle,
+                    style = androidx.compose.ui.text.TextStyle(
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFFEF4444)
+                    )
+                )
+            }
+            Spacer(modifier = Modifier.height(10.dp))
+
+            val useChipsForCautions = record.cautions.all { it.length <= 14 }
+            if (useChipsForCautions) {
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    record.cautions.forEach { caution ->
+                        Box(
+                            modifier = Modifier
+                                .clip(RoundedCornerShape(8.dp))
+                                .background(Color(0xFFEF4444).copy(alpha = 0.12f))
+                                .border(
+                                    width = 1.dp,
+                                    color = Color(0xFFEF4444).copy(alpha = 0.35f),
+                                    shape = RoundedCornerShape(8.dp)
+                                )
+                                .padding(horizontal = 10.dp, vertical = 5.dp)
+                        ) {
+                            Text(
+                                text = caution,
+                                color = Color(0xFFEF4444),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
                             )
-                            .padding(horizontal = 10.dp, vertical = 5.dp)
+                        }
+                    }
+                }
+            } else {
+                record.cautions.forEach { caution ->
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(bottom = 6.dp),
+                        verticalAlignment = Alignment.Top
                     ) {
+                        Box(
+                            modifier = Modifier
+                                .padding(top = 8.dp, end = 10.dp)
+                                .size(6.dp)
+                                .clip(CircleShape)
+                                .background(Color(0xFFEF4444))
+                        )
                         Text(
-                            text = alert,
-                            color = Color(0xFFEF4444),
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.SemiBold
+                            text = caution,
+                            fontSize = 14.sp,
+                            lineHeight = 21.sp,
+                            color = if (isDark) Color(0xFFFCA5A5) else Color(0xFFB91C1C),
+                            modifier = Modifier.weight(1f)
                         )
                     }
                 }
             }
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(22.dp))
         }
 
-        if (record.ingredients.isNotEmpty()) {
+        if (record.detailSections.isEmpty()) {
             Text(
-                text = "主要成分",
-                style = androidx.compose.ui.text.TextStyle(
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = if (isDark) Color.White else Color(0xFF111418)
-                )
-            )
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = record.ingredients.joinToString(", "),
-                style = androidx.compose.ui.text.TextStyle(
-                    fontSize = 15.sp,
-                    lineHeight = 24.sp,
-                    color = if (isDark) Color.White.copy(alpha = 0.85f) else Color(0xFF4A5568)
-                )
-            )
-        } else {
-            Text(
-                text = "無詳細成分標示",
+                text = "無額外規格明細",
                 style = androidx.compose.ui.text.TextStyle(
                     fontSize = 14.sp,
                     fontStyle = FontStyle.Italic,
                     color = Color.Gray
                 )
             )
+        } else {
+            record.detailSections.forEachIndexed { index, section ->
+                if (index > 0) {
+                    Spacer(modifier = Modifier.height(20.dp))
+                }
+                Text(
+                    text = section.title,
+                    style = androidx.compose.ui.text.TextStyle(
+                        fontSize = 16.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = titleColor
+                    )
+                )
+                Spacer(modifier = Modifier.height(10.dp))
+
+                val useTagFlow = section.items.size > 1 && section.items.all { it.length <= 16 }
+                if (useTagFlow) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        section.items.forEach { item ->
+                            Box(
+                                modifier = Modifier
+                                    .clip(RoundedCornerShape(10.dp))
+                                    .background(
+                                        if (isDark) Color.White.copy(alpha = 0.08f)
+                                        else Color.Black.copy(alpha = 0.05f)
+                                    )
+                                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                            ) {
+                                Text(
+                                    text = item,
+                                    fontSize = 13.sp,
+                                    color = bodyColor
+                                )
+                            }
+                        }
+                    }
+                } else {
+                    section.items.forEach { item ->
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(bottom = 8.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            Box(
+                                modifier = Modifier
+                                    .padding(top = 8.dp, end = 10.dp)
+                                    .size(5.dp)
+                                    .clip(CircleShape)
+                                    .background(AppColors.secondary)
+                            )
+                            Text(
+                                text = item,
+                                fontSize = 15.sp,
+                                lineHeight = 22.sp,
+                                color = bodyColor,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }

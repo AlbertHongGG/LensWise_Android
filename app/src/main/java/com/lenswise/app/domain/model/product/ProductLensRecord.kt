@@ -10,21 +10,21 @@ import java.util.UUID
 
 /**
  * 商品深度分析領域核心實體 (ProductLensRecord)。
- * 實作 [IHistoryRecord] 支援統一歷史展示；實作 [Parcelable] 支援 Compose 導航傳遞。
+ * 採用全品類通用語意骨架 + 動態專業區塊設計，支援食品、藥品、美妝、服飾、電器工具與任意日用品。
  */
 @Serializable
 @Parcelize
 data class ProductLensRecord(
     override val id: String = UUID.randomUUID().toString(),
     override val timestamp: Long = System.currentTimeMillis(),
+    val category: ProductCategory = ProductCategory.GENERAL,
     val productName: String = "",
     val originalName: String = "",
     val brand: String = "",
     val origin: String = "",
     val summary: String = "",
-    val ingredients: List<String> = emptyList(),
-    val allergenAlerts: List<String> = emptyList(),
-    val dietaryFlags: List<String> = emptyList(),
+    val cautions: List<String> = emptyList(),
+    val detailSections: List<ProductDetailSection> = emptyList(),
     val whenRecommended: List<String> = emptyList(),
     val whenNotRecommended: List<String> = emptyList(),
     override val imagePaths: List<String> = emptyList(),
@@ -36,7 +36,7 @@ data class ProductLensRecord(
         get() = productName.ifBlank { originalName.ifBlank { "未知商品" } }
 
     override val displaySubtitle: String
-        get() = brand.ifBlank { "未知品牌" }
+        get() = brand.ifBlank { category.displayName }
 
     companion object {
         fun empty(): ProductLensRecord = ProductLensRecord()

@@ -76,34 +76,32 @@ fun HeroTitleOverlay(
             .fillMaxWidth()
             .padding(horizontal = 24.dp)
     ) {
-        // 品牌與產地 Tag
-        if (brand.isNotBlank() || origin.isNotBlank()) {
-            val tagText = buildString {
-                append(brand.ifBlank { "未知品牌" })
-                if (origin.isNotBlank()) {
-                    append(" · ")
-                    append(origin)
-                }
-            }.uppercase()
+        // 品牌／品類與產地 Tag
+        val tagText = buildString {
+            append(brand.ifBlank { record.category.displayName })
+            if (origin.isNotBlank()) {
+                append(" · ")
+                append(origin)
+            }
+        }.uppercase()
 
-            Text(
-                text = tagText,
-                color = Color.White,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = 1.5.sp,
-                modifier = Modifier
-                    .padding(bottom = 14.dp)
-                    .shadow(
-                        elevation = 8.dp,
-                        shape = RoundedCornerShape(20.dp),
-                        spotColor = AppColors.primary.copy(alpha = 0.25f)
-                    )
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(AppColors.primary.copy(alpha = 0.95f))
-                    .padding(horizontal = 14.dp, vertical = 6.dp)
-            )
-        }
+        Text(
+            text = tagText,
+            color = Color.White,
+            fontSize = 11.sp,
+            fontWeight = FontWeight.SemiBold,
+            letterSpacing = 1.5.sp,
+            modifier = Modifier
+                .padding(bottom = 14.dp)
+                .shadow(
+                    elevation = 8.dp,
+                    shape = RoundedCornerShape(20.dp),
+                    spotColor = AppColors.primary.copy(alpha = 0.25f)
+                )
+                .clip(RoundedCornerShape(20.dp))
+                .background(AppColors.primary.copy(alpha = 0.95f))
+                .padding(horizontal = 14.dp, vertical = 6.dp)
+        )
 
         // 翻譯商品名稱 (Translated Product Name)
         Text(
