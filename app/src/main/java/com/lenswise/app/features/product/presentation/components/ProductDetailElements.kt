@@ -55,29 +55,17 @@ import com.lenswise.app.presentation.theme.AppColors
 import com.lenswise.app.presentation.theme.OutfitFontFamily
 
 /**
- * 抽屜強化標頭元件 (ProductSheetHeader)：
- * 品類圓角徽章 + 主標題 + 商品名稱副標，底部附帶單一極細分隔線作為滾動邊界。
+ * 抽屜統一極簡標頭元件 (ProductSheetHeader)：
+ * 24.dp 圖示 + 20.sp 粗體標題 + 底部單一極細分隔線，無冗餘副標。
  */
 @Composable
 fun ProductSheetHeader(
     icon: ImageVector,
     title: String,
-    record: ProductLensRecord,
     modifier: Modifier = Modifier
 ) {
     val isDark = isSystemInDarkTheme()
-    val titleColor = if (isDark) Color.White else Color(0xFF0F172A)
-    val subtitleColor = if (isDark) AppColors.textSecondaryDark else AppColors.textSecondaryLight
-    val badgeBg = if (isDark) Color.White.copy(alpha = 0.10f) else AppColors.primary.copy(alpha = 0.09f)
-    val badgeTint = if (isDark) Color.White else AppColors.primary
-
-    val productContext = buildString {
-        if (record.brand.isNotBlank()) {
-            append(record.brand)
-            if (record.productName.isNotBlank()) append(" · ")
-        }
-        append(record.productName.ifBlank { record.category.displayName })
-    }
+    val titleColor = if (isDark) Color.White else Color(0xFF111418)
 
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
@@ -86,43 +74,26 @@ fun ProductSheetHeader(
                 .fillMaxWidth()
                 .padding(bottom = 14.dp)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(badgeBg),
-                contentAlignment = Alignment.Center
-            ) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = null,
-                    tint = badgeTint,
-                    modifier = Modifier.size(20.dp)
-                )
-            }
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = AppColors.primary,
+                modifier = Modifier.size(24.dp)
+            )
 
             Spacer(modifier = Modifier.width(12.dp))
 
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    fontFamily = OutfitFontFamily,
-                    fontSize = 19.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = titleColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = productContext,
-                    fontFamily = OutfitFontFamily,
-                    fontSize = 12.sp,
-                    color = subtitleColor,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+            Text(
+                text = title,
+                fontFamily = OutfitFontFamily,
+                fontSize = 20.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.5.sp,
+                color = titleColor,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
         }
 
         HorizontalDivider(

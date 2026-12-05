@@ -125,11 +125,10 @@ fun InteractiveDetailPanel(
                         .padding(horizontal = 24.dp)
                 ) {
                     LensWiseSheetHandle(isDark = isDark)
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
                     ProductSheetHeader(
                         icon = detailIcon,
-                        title = record.category.detailSheetTitle,
-                        record = record
+                        title = record.category.detailSheetTitle
                     )
                 }
             },
@@ -161,27 +160,10 @@ fun InteractiveDetailPanel(
                 ) {
                     LensWiseSheetHandle(isDark = isDark)
                     Spacer(modifier = Modifier.height(12.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(bottom = 16.dp)
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.PeopleOutline,
-                            contentDescription = null,
-                            tint = AppColors.primary,
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            text = "適合對象分析",
-                            style = androidx.compose.ui.text.TextStyle(
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (isDark) Color.White else Color(0xFF111418),
-                                letterSpacing = 0.5.sp
-                            )
-                        )
-                    }
+                    ProductSheetHeader(
+                        icon = Icons.Outlined.PeopleOutline,
+                        title = "適合對象分析"
+                    )
                 }
             },
             content = {
@@ -189,7 +171,7 @@ fun InteractiveDetailPanel(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(horizontal = 24.dp)
-                        .padding(bottom = 36.dp)
+                        .padding(top = 18.dp, bottom = 36.dp)
                 ) {
                     ProsConsSheetBody(record = record)
                 }
