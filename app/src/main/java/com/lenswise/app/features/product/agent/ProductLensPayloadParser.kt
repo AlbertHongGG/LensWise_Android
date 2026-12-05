@@ -37,19 +37,35 @@ object ProductLensPayloadParser {
         return result
     }
 
-    private fun parseDetailSections(element: JsonElement?): List<ProductDetailSection> {
+    private fun parseDetailSections(
+        element: JsonElement?,
+        cautions: List<String>
+    ): List<ProductDetailSection> {
         if (element !is JsonArray) return emptyList()
+        val normalizedCautions = cautions.map { normalizeForDedup(it) }.filter { it.isNotEmpty() }.toSet()
         val sections = mutableListOf<ProductDetailSection>()
         for (item in element) {
             val obj = item as? JsonObject ?: continue
             val title = obj["title"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
-            val items = parseStringList(obj["items"])
-            // 原子完整性守護：僅放行標題非空且條目已產出的區塊
-            if (title.isNotEmpty() && items.isNotEmpty()) {
-                sections.add(ProductDetailSection(title = title, items = items))
+            val rawItems = parseStringList(obj["items"])
+            val filteredItems = if (normalizedCautions.isEmpty()) {
+                rawItems
+            } else {
+                rawItems.filter { entry ->
+                    val norm = normalizeForDedup(entry)
+                    norm !in normalizedCautions
+                }
+            }
+            // 原子完整性守護：僅放行標題非空且去重後條目非空的區塊
+            if (title.isNotEmpty() && filteredItems.isNotEmpty()) {
+                sections.add(ProductDetailSection(title = title, items = filteredItems))
             }
         }
         return sections
+    }
+
+    private fun normalizeForDedup(text: String): String {
+        return text.trim().lowercase().replace(Regex("""[\s、,，。.]"""), "")
     }
 
     fun parseStreamingSnapshot(json: JsonObject): ProductLensRecord {
@@ -66,7 +82,7 @@ object ProductLensPayloadParser {
             val summary = dataNode["summary"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
 
             val cautions = parseStringList(dataNode["cautions"])
-            val detailSections = parseDetailSections(dataNode["detailSections"])
+            val detailSections = parseDetailSections(dataNode["detailSections"], cautions)
             val whenRecommended = parseStringList(dataNode["recommendedFor"])
             val whenNotRecommended = parseStringList(dataNode["notRecommendedFor"])
 

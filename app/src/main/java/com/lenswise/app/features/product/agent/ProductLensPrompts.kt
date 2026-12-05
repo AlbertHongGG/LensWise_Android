@@ -35,9 +35,12 @@ object ProductLensPrompts {
 
 【鐵律與限制條件 (Ironclad Rules)】
 1. **雙語正名**：`originalName` 為商品當地原文名稱，`productName` 必須翻譯為「${targetLanguage.displayName}」。所有 `summary`、`cautions`、`detailSections`、`recommendedFor`、`notRecommendedFor` 一律使用「${targetLanguage.displayName}」輸出。
-2. **專家知識庫補全**：若你從照片明確辨識出知名商品款式（如日本合利他命、Uniqlo 機能衣、Makita 工具或日清泡麵），即使照片只拍正面未拍背面說明，也**必須**動用專業知識庫補全該商品的核心規格、有效成分或警語。
-3. **精簡去廢話**：`summary` 控制在 50~90 字內，專注於具體特色與實用價值，**嚴禁**抄寫無意義行銷廣告詞。`detailSections` 的 `items` 請簡潔扼要。
-4. **無效影像防呆**：若照片極度模糊或完全沒有商品，回傳 `status: "needs_more_info"`。
+2. **警語與規格互斥（嚴禁重複）**：
+   - `cautions` **專放「禁止事項、禁忌族群與高風險紅線」**（例如：不可漂白、不可烘乾、孕婦禁用、服藥勿駕駛、僅限 100V 電壓、含花生過敏原）。
+   - `detailSections` **專放「客觀成分、規格數據與正面操作／保養做法」**（例如服飾只寫「40°C 以下溫和洗滌」、「陰涼處懸掛晾乾」），**絕對不可**重複輸出任何已在 `cautions` 出現過的「不可／禁止／切勿」負面條目。
+3. **專家知識庫補全**：若你從照片明確辨識出知名商品款式（如日本合利他命、Uniqlo 機能衣、Makita 工具或日清泡麵），即使照片只拍正面未拍背面說明，也**必須**動用專業知識庫補全該商品的核心規格、有效成分或警語。
+4. **精簡去廢話**：`summary` 控制在 50~90 字內，專注於具體特色與實用價值，**嚴禁**抄寫無意義行銷廣告詞。`detailSections` 的 `items` 請簡潔扼要。
+5. **無效影像防呆**：若照片極度模糊或完全沒有商品，回傳 `status: "needs_more_info"`。
 
 【輸出 JSON 欄位定義 (Strict Schema Contract)】
 - `status` (字串): `"success"` 或 `"needs_more_info"`。

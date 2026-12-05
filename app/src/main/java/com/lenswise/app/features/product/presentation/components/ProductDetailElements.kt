@@ -17,15 +17,22 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.Bolt
+import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.ChildCare
 import androidx.compose.material.icons.outlined.DirectionsCar
 import androidx.compose.material.icons.outlined.DryCleaning
 import androidx.compose.material.icons.outlined.Iron
+import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.LocalBar
 import androidx.compose.material.icons.outlined.LocalLaundryService
 import androidx.compose.material.icons.outlined.NoFood
 import androidx.compose.material.icons.outlined.PregnantWoman
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material.icons.outlined.Science
+import androidx.compose.material.icons.outlined.Style
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material.icons.outlined.WaterDrop
 import androidx.compose.material.icons.outlined.Whatshot
@@ -121,6 +128,69 @@ fun ProductSheetHeader(
         HorizontalDivider(
             thickness = 0.8.dp,
             color = if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.06f)
+        )
+    }
+}
+
+/**
+ * 區塊標題語意圖示解析器 (SectionIconResolver)。
+ */
+object SectionIconResolver {
+    fun resolve(sectionTitle: String): ImageVector {
+        val text = sectionTitle.lowercase()
+        return when {
+            text.contains("材質") || text.contains("成分") || text.contains("配方") -> Icons.Outlined.Layers
+            text.contains("版型") || text.contains("機能") || text.contains("款式") || text.contains("設計") -> Icons.Outlined.Style
+            text.contains("洗滌") || text.contains("保養") || text.contains("清潔") -> Icons.Outlined.LocalLaundryService
+            text.contains("用法") || text.contains("用量") || text.contains("使用") || text.contains("操作") -> Icons.Outlined.Schedule
+            text.contains("適應") || text.contains("功效") || text.contains("特色") || text.contains("風味") -> Icons.Outlined.AutoAwesome
+            text.contains("規格") || text.contains("尺寸") || text.contains("相容") || text.contains("範圍") -> Icons.Outlined.Tune
+            text.contains("化學") || text.contains("營養") -> Icons.Outlined.Science
+            else -> Icons.Outlined.BookmarkBorder
+        }
+    }
+}
+
+/**
+ * 統一區塊標題元件 (ProductSectionTitle)。
+ * 警語區與所有專業規格區塊共用此元件，以 17.sp Bold 與前置 18.dp 語意圖示建立明確視覺階層。
+ */
+@Composable
+fun ProductSectionTitle(
+    title: String,
+    icon: ImageVector,
+    modifier: Modifier = Modifier,
+    isWarning: Boolean = false
+) {
+    val isDark = isSystemInDarkTheme()
+    val textColor = when {
+        isWarning -> if (isDark) Color(0xFFFCA5A5) else Color(0xFFDC2626)
+        isDark -> Color.White
+        else -> Color(0xFF0F172A)
+    }
+    val iconColor = when {
+        isWarning -> textColor
+        isDark -> Color(0xFF94A3B8)
+        else -> AppColors.primary
+    }
+
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = null,
+            tint = iconColor,
+            modifier = Modifier.size(18.dp)
+        )
+        Spacer(modifier = Modifier.width(8.dp))
+        Text(
+            text = title,
+            fontFamily = OutfitFontFamily,
+            fontSize = 17.sp,
+            fontWeight = FontWeight.Bold,
+            color = textColor
         )
     }
 }

@@ -101,4 +101,30 @@ class ProductLensPayloadParserTest {
         assertEquals("核心規格", parsed.detailSections[0].title)
         assertTrue(parsed.cautions.isEmpty())
     }
+
+    @Test
+    fun parseStreamingSnapshot_duplicateItemsBetweenCautionsAndSections_deduplicatesSectionItems() {
+        val rawJson = """
+        {
+          "category": "APPAREL",
+          "productName": "防風外套",
+          "cautions": ["不可烘乾", "不可漂白"],
+          "detailSections": [
+            {
+              "title": "洗滌與保養",
+              "items": ["不可烘乾", "40°C 以下溫和手洗"]
+            },
+            {
+              "title": "額外禁忌",
+              "items": ["不可漂白"]
+            }
+          ]
+        }
+        """.trimIndent()
+
+        val parsed = ProductLensPayloadParser.parseStreamingSnapshot(Json.parseToJsonElement(rawJson).jsonObject)
+        assertEquals(1, parsed.detailSections.size)
+        assertEquals("洗滌與保養", parsed.detailSections[0].title)
+        assertEquals(listOf("40°C 以下溫和手洗"), parsed.detailSections[0].items)
+    }
 }

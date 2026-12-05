@@ -211,9 +211,7 @@ private fun ProductCategory.resolveIcon(): ImageVector = when (this) {
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ProductDetailsSheetBody(record: ProductLensRecord) {
-    val isDark = isSystemInDarkTheme()
     val scrollState = rememberScrollState()
-    val titleColor = if (isDark) Color.White else Color(0xFF0F172A)
 
     Column(
         modifier = Modifier
@@ -221,16 +219,14 @@ private fun ProductDetailsSheetBody(record: ProductLensRecord) {
             .verticalScroll(scrollState)
     ) {
         if (record.cautions.isNotEmpty()) {
-            Text(
-                text = record.category.cautionSectionTitle,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.Bold,
-                letterSpacing = 0.5.sp,
-                color = if (isDark) Color(0xFFFCA5A5) else Color(0xFFDC2626)
+            ProductSectionTitle(
+                title = record.category.cautionSectionTitle,
+                icon = Icons.Outlined.WarningAmber,
+                isWarning = true
             )
-            Spacer(modifier = Modifier.height(10.dp))
+            Spacer(modifier = Modifier.height(12.dp))
             CautionBadgeFlow(cautions = record.cautions)
-            Spacer(modifier = Modifier.height(24.dp))
+            Spacer(modifier = Modifier.height(26.dp))
         }
 
         if (record.detailSections.isEmpty()) {
@@ -245,14 +241,12 @@ private fun ProductDetailsSheetBody(record: ProductLensRecord) {
         } else {
             record.detailSections.forEachIndexed { sectionIndex, section ->
                 if (sectionIndex > 0) {
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(26.dp))
                 }
 
-                Text(
-                    text = section.title,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = titleColor
+                ProductSectionTitle(
+                    title = section.title,
+                    icon = SectionIconResolver.resolve(section.title)
                 )
                 Spacer(modifier = Modifier.height(12.dp))
 
