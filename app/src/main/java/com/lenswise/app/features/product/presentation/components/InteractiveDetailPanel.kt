@@ -53,6 +53,8 @@ import androidx.compose.ui.unit.sp
 import dev.chrisbanes.haze.HazeState
 import com.lenswise.app.domain.model.product.ProductCategory
 import com.lenswise.app.domain.model.product.ProductLensRecord
+import com.lenswise.app.features.product.domain.ParsedSpecItem
+import com.lenswise.app.features.product.domain.SpecItemParser
 import com.lenswise.app.presentation.components.GlassActionButton
 import com.lenswise.app.presentation.components.sheet.LensWiseAdjustableDrawer
 import com.lenswise.app.presentation.components.sheet.LensWiseSheetHandle
@@ -123,28 +125,12 @@ fun InteractiveDetailPanel(
                         .padding(horizontal = 24.dp)
                 ) {
                     LensWiseSheetHandle(isDark = isDark)
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(bottom = 16.dp)
-                    ) {
-                        Icon(
-                            imageVector = detailIcon,
-                            contentDescription = null,
-                            tint = AppColors.primary,
-                            modifier = Modifier.size(24.dp)
-                        )
-                        Spacer(modifier = Modifier.width(12.dp))
-                        Text(
-                            text = record.category.detailSheetTitle,
-                            style = androidx.compose.ui.text.TextStyle(
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.Bold,
-                                color = if (isDark) Color.White else Color(0xFF111418),
-                                letterSpacing = 0.5.sp
-                            )
-                        )
-                    }
+                    Spacer(modifier = Modifier.height(10.dp))
+                    ProductSheetHeader(
+                        icon = detailIcon,
+                        title = record.category.detailSheetTitle,
+                        record = record
+                    )
                 }
             },
             content = {
@@ -152,7 +138,7 @@ fun InteractiveDetailPanel(
                     modifier = Modifier
                         .fillMaxSize()
                         .padding(horizontal = 24.dp)
-                        .padding(bottom = 36.dp)
+                        .padding(top = 18.dp, bottom = 36.dp)
                 ) {
                     ProductDetailsSheetBody(record = record)
                 }
@@ -227,8 +213,7 @@ private fun ProductCategory.resolveIcon(): ImageVector = when (this) {
 private fun ProductDetailsSheetBody(record: ProductLensRecord) {
     val isDark = isSystemInDarkTheme()
     val scrollState = rememberScrollState()
-    val titleColor = if (isDark) Color.White else Color(0xFF111418)
-    val bodyColor = if (isDark) Color.White.copy(alpha = 0.85f) else Color(0xFF334155)
+    val titleColor = if (isDark) Color.White else Color(0xFF0F172A)
 
     Column(
         modifier = Modifier
@@ -236,79 +221,16 @@ private fun ProductDetailsSheetBody(record: ProductLensRecord) {
             .verticalScroll(scrollState)
     ) {
         if (record.cautions.isNotEmpty()) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    imageVector = Icons.Outlined.WarningAmber,
-                    contentDescription = null,
-                    tint = Color(0xFFEF4444),
-                    modifier = Modifier.size(18.dp)
-                )
-                Spacer(modifier = Modifier.width(6.dp))
-                Text(
-                    text = record.category.cautionSectionTitle,
-                    style = androidx.compose.ui.text.TextStyle(
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFFEF4444)
-                    )
-                )
-            }
+            Text(
+                text = record.category.cautionSectionTitle,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.5.sp,
+                color = if (isDark) Color(0xFFFCA5A5) else Color(0xFFDC2626)
+            )
             Spacer(modifier = Modifier.height(10.dp))
-
-            val useChipsForCautions = record.cautions.all { it.length <= 14 }
-            if (useChipsForCautions) {
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    record.cautions.forEach { caution ->
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
-                                .background(Color(0xFFEF4444).copy(alpha = 0.12f))
-                                .border(
-                                    width = 1.dp,
-                                    color = Color(0xFFEF4444).copy(alpha = 0.35f),
-                                    shape = RoundedCornerShape(8.dp)
-                                )
-                                .padding(horizontal = 10.dp, vertical = 5.dp)
-                        ) {
-                            Text(
-                                text = caution,
-                                color = Color(0xFFEF4444),
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.SemiBold
-                            )
-                        }
-                    }
-                }
-            } else {
-                record.cautions.forEach { caution ->
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 6.dp),
-                        verticalAlignment = Alignment.Top
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .padding(top = 8.dp, end = 10.dp)
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(Color(0xFFEF4444))
-                        )
-                        Text(
-                            text = caution,
-                            fontSize = 14.sp,
-                            lineHeight = 21.sp,
-                            color = if (isDark) Color(0xFFFCA5A5) else Color(0xFFB91C1C),
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
-            }
-            Spacer(modifier = Modifier.height(22.dp))
+            CautionBadgeFlow(cautions = record.cautions)
+            Spacer(modifier = Modifier.height(24.dp))
         }
 
         if (record.detailSections.isEmpty()) {
@@ -321,67 +243,49 @@ private fun ProductDetailsSheetBody(record: ProductLensRecord) {
                 )
             )
         } else {
-            record.detailSections.forEachIndexed { index, section ->
-                if (index > 0) {
-                    Spacer(modifier = Modifier.height(20.dp))
+            record.detailSections.forEachIndexed { sectionIndex, section ->
+                if (sectionIndex > 0) {
+                    Spacer(modifier = Modifier.height(24.dp))
                 }
+
                 Text(
                     text = section.title,
-                    style = androidx.compose.ui.text.TextStyle(
-                        fontSize = 16.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = titleColor
-                    )
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = titleColor
                 )
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
 
-                val useTagFlow = section.items.size > 1 && section.items.all { it.length <= 16 }
-                if (useTagFlow) {
+                val parsedItems = section.items.map { SpecItemParser.parse(it) }
+                val allShortPlainChips = parsedItems.size > 1 && parsedItems.all {
+                    it is ParsedSpecItem.TextSpec && it.text.length <= 14
+                }
+
+                if (allShortPlainChips) {
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        section.items.forEach { item ->
-                            Box(
-                                modifier = Modifier
-                                    .clip(RoundedCornerShape(10.dp))
-                                    .background(
-                                        if (isDark) Color.White.copy(alpha = 0.08f)
-                                        else Color.Black.copy(alpha = 0.05f)
-                                    )
-                                    .padding(horizontal = 12.dp, vertical = 6.dp)
-                            ) {
-                                Text(
-                                    text = item,
-                                    fontSize = 13.sp,
-                                    color = bodyColor
-                                )
-                            }
+                        parsedItems.forEach { spec ->
+                            CompactIngredientChip(text = (spec as ParsedSpecItem.TextSpec).text)
                         }
                     }
                 } else {
-                    section.items.forEach { item ->
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(bottom = 8.dp),
-                            verticalAlignment = Alignment.Top
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .padding(top = 8.dp, end = 10.dp)
-                                    .size(5.dp)
-                                    .clip(CircleShape)
-                                    .background(AppColors.secondary)
-                            )
-                            Text(
-                                text = item,
-                                fontSize = 15.sp,
-                                lineHeight = 22.sp,
-                                color = bodyColor,
-                                modifier = Modifier.weight(1f)
-                            )
+                    var textIndex = 0
+                    Column(
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        parsedItems.forEach { spec ->
+                            when (spec) {
+                                is ParsedSpecItem.PercentageSpec -> CompositionBarItem(spec = spec)
+                                is ParsedSpecItem.KeyValueSpec -> KeyValueAttributeItem(spec = spec)
+                                is ParsedSpecItem.TextSpec -> {
+                                    NumberedFeatureItem(index = textIndex, text = spec.text)
+                                    textIndex++
+                                }
+                            }
                         }
                     }
                 }
