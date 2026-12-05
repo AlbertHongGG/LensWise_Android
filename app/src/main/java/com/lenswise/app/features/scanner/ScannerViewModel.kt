@@ -217,17 +217,24 @@ private fun createDefaultImageProcessingService(): ImageProcessingService {
 }
 
 private object NoOpCameraService : CameraService {
+    override val controlState: StateFlow<com.lenswise.app.core.camera.CameraControlState> =
+        MutableStateFlow(com.lenswise.app.core.camera.CameraControlState())
+
     override suspend fun bindPreview(
         lifecycleOwner: androidx.lifecycle.LifecycleOwner,
         surfaceProvider: androidx.camera.core.Preview.SurfaceProvider,
+        viewPort: androidx.camera.core.ViewPort?,
         viewportAspectRatio: Float
     ): Result<Unit> = Result.success(Unit)
 
     override suspend fun capturePhoto(): Result<RawCameraCapture> =
         Result.failure(IllegalStateException("NoOp CameraService"))
 
-    override fun setLinearZoom(zoom: Float) {}
-    override fun focusOnPoint(meteringPoint: androidx.camera.core.MeteringPoint) {}
+    override fun setZoomRatio(ratio: Float) {}
+    override suspend fun focusAndMeter(meteringPoint: androidx.camera.core.MeteringPoint): com.lenswise.app.core.camera.FocusStatus =
+        com.lenswise.app.core.camera.FocusStatus.FOCUSED
+    override fun setExposureCompensationIndex(index: Int) {}
+    override fun setTorchEnabled(enabled: Boolean) {}
     override fun unbind() {}
     override fun release() {}
 }

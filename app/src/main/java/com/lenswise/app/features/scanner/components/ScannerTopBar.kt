@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.FlashOff
+import androidx.compose.material.icons.rounded.FlashOn
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
@@ -24,14 +26,18 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.lenswise.app.presentation.theme.AppColors
 
 /**
- * 主畫面頂部控制列（設定與歷史紀錄入口）。
+ * 主畫面頂部控制列（設定、補光燈與歷史紀錄入口）。
  */
 @Composable
 fun ScannerTopBar(
     onNavigateToSettings: () -> Unit,
     onNavigateToHistory: () -> Unit,
+    isTorchAvailable: Boolean = false,
+    isTorchEnabled: Boolean = false,
+    onToggleTorch: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     Row(
@@ -48,6 +54,15 @@ fun ScannerTopBar(
             onClick = onNavigateToSettings
         )
 
+        if (isTorchAvailable) {
+            TopBarIconButton(
+                icon = if (isTorchEnabled) Icons.Rounded.FlashOn else Icons.Rounded.FlashOff,
+                contentDescription = if (isTorchEnabled) "關閉補光燈" else "開啟補光燈",
+                tint = if (isTorchEnabled) AppColors.warning else Color.White,
+                onClick = onToggleTorch
+            )
+        }
+
         TopBarIconButton(
             icon = Icons.Rounded.History,
             contentDescription = "歷史紀錄",
@@ -60,6 +75,7 @@ fun ScannerTopBar(
 private fun TopBarIconButton(
     icon: ImageVector,
     contentDescription: String,
+    tint: Color = Color.White,
     onClick: () -> Unit
 ) {
     Box(
@@ -77,7 +93,7 @@ private fun TopBarIconButton(
         Icon(
             imageVector = icon,
             contentDescription = contentDescription,
-            tint = Color.White,
+            tint = tint,
             modifier = Modifier.size(24.dp)
         )
     }

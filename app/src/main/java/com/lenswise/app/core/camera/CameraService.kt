@@ -2,7 +2,9 @@ package com.lenswise.app.core.camera
 
 import androidx.camera.core.MeteringPoint
 import androidx.camera.core.Preview
+import androidx.camera.core.ViewPort
 import androidx.lifecycle.LifecycleOwner
+import kotlinx.coroutines.flow.StateFlow
 
 /**
  * 相機服務抽象合約。
@@ -15,15 +17,22 @@ import androidx.lifecycle.LifecycleOwner
 interface CameraService {
 
     /**
-     * 綁定相機預覽至 UI 視口。
+     * 即時相機硬體狀態（倍率範圍、曝光補償範圍、補光燈狀態）。
+     */
+    val controlState: StateFlow<CameraControlState>
+
+    /**
+     * 綁定相機預覽與拍攝用例至 UI 視口。
      *
-     * @param lifecycleOwner 生命週期擁有者 (通常為 Composable 的 LocalLifecycleOwner)
+     * @param lifecycleOwner 生命週期擁有者
      * @param surfaceProvider PreviewView 提供的表面渲染提供者
-     * @param viewportAspectRatio 視口實際寬高比 (width / height)，用於幾何校準
+     * @param viewPort 與預覽視口幾何同步的 CameraX ViewPort
+     * @param viewportAspectRatio 視口實際寬高比 (width / height)
      */
     suspend fun bindPreview(
         lifecycleOwner: LifecycleOwner,
         surfaceProvider: Preview.SurfaceProvider,
+        viewPort: ViewPort? = null,
         viewportAspectRatio: Float = 0f
     ): Result<Unit>
 
@@ -33,14 +42,24 @@ interface CameraService {
     suspend fun capturePhoto(): Result<RawCameraCapture>
 
     /**
-     * 線性變焦控制 (0.0f ~ 1.0f)。
+     * 設置實體光學／數位變焦倍率（依裝置 minZoomRatio ~ maxZoomRatio）。
      */
-    fun setLinearZoom(zoom: Float)
+    fun setZoomRatio(ratio: Float)
 
     /**
-     * 對焦與測光點設置。
+     * 執行 AF + AE + AWB 三合一對焦測光，並回傳硬體真實對焦結果。
      */
-    fun focusOnPoint(meteringPoint: MeteringPoint)
+    suspend fun focusAndMeter(meteringPoint: MeteringPoint): FocusStatus
+
+    /**
+     * 調整曝光補償索引值（EV）。
+     */
+    fun setExposureCompensationIndex(index: Int)
+
+    /**
+     * 開關常亮補光燈（Torch）。
+     */
+    fun setTorchEnabled(enabled: Boolean)
 
     /**
      * 暫時解綁相機 (例如開啟全螢幕相簿時休眠相機，釋放硬體運算資源)。

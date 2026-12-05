@@ -5,6 +5,9 @@ import android.content.pm.PackageManager
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -16,13 +19,17 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.core.content.ContextCompat
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.haze
 import com.lenswise.app.LensWiseApplication
 import com.lenswise.app.core.camera.CameraService
 import com.lenswise.app.core.media.MediaAccessManager
+import com.lenswise.app.features.scanner.components.CameraGestureMath
 import com.lenswise.app.features.scanner.components.CameraViewfinder
 import com.lenswise.app.features.scanner.components.ScannerBottomControls
 import com.lenswise.app.features.scanner.components.ScannerTopBar
@@ -30,6 +37,7 @@ import com.lenswise.app.features.scanner.gallery.CustomGalleryBottomSheet
 import com.lenswise.app.features.scanner.gallery.GalleryPickerViewModel
 import com.lenswise.app.presentation.notification.NotificationController
 import androidx.lifecycle.viewmodel.compose.viewModel
+import kotlinx.coroutines.delay
 
 @Composable
 fun ScannerScreen(
@@ -41,10 +49,33 @@ fun ScannerScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val haptic = LocalHapticFeedback.current
     val uiState by viewModel.uiState.collectAsState()
     val cameraService: CameraService = remember { LensWiseApplication.instance.cameraService }
+    val cameraControlState by cameraService.controlState.collectAsState()
     val hazeState = remember { HazeState() }
     var showCustomGallery by remember { mutableStateOf(false) }
+
+    var isZoomGestureActive by remember { mutableStateOf(false) }
+    var zoomPillVisible by remember { mutableStateOf(false) }
+    val shutterFlashAlpha = remember { Animatable(0f) }
+
+    LaunchedEffect(isZoomGestureActive, cameraControlState.zoomRatio) {
+        if (isZoomGestureActive || !CameraGestureMath.isDefaultZoom(cameraControlState.zoomRatio)) {
+            zoomPillVisible = true
+        } else if (zoomPillVisible) {
+            delay(1200)
+            zoomPillVisible = false
+        }
+    }
+
+    LaunchedEffect(uiState.isCapturing) {
+        if (uiState.isCapturing) {
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            shutterFlashAlpha.snapTo(0.45f)
+            shutterFlashAlpha.animateTo(0f, animationSpec = tween(durationMillis = 120))
+        }
+    }
 
     // 提前在背景預熱相簿狀態與首屏微縮圖 (0ms 開窗瞬顯)
     val galleryPickerViewModel: GalleryPickerViewModel = viewModel(factory = GalleryPickerViewModel.Factory)
@@ -82,21 +113,38 @@ fun ScannerScreen(
         CameraViewfinder(
             cameraService = cameraService,
             isActive = !showCustomGallery,
+            onZoomGestureActiveChanged = { isZoomGestureActive = it },
             modifier = Modifier
                 .fillMaxSize()
                 .haze(hazeState)
         )
 
-        // 2. 頂部列 (設定與歷史紀錄入口)
+        if (shutterFlashAlpha.value > 0f) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.White.copy(alpha = shutterFlashAlpha.value))
+            )
+        }
+
+        // 2. 頂部列 (設定、補光燈與歷史紀錄入口)
         ScannerTopBar(
             onNavigateToSettings = onNavigateToSettings,
             onNavigateToHistory = onNavigateToHistory,
+            isTorchAvailable = cameraControlState.isTorchAvailable,
+            isTorchEnabled = cameraControlState.isTorchEnabled,
+            onToggleTorch = {
+                cameraService.setTorchEnabled(!cameraControlState.isTorchEnabled)
+            },
             modifier = Modifier.align(Alignment.TopCenter)
         )
 
-        // 3. 底部綜合控制區塊 (發光分析按鈕、快門三鍵列、模式切換膠囊)
+        // 3. 底部綜合控制區塊 (倍率膠囊、發光分析按鈕、快門三鍵列、模式切換膠囊)
         ScannerBottomControls(
             uiState = uiState,
+            zoomPillVisible = zoomPillVisible,
+            zoomRatio = cameraControlState.zoomRatio,
+            onResetZoom = { cameraService.setZoomRatio(1.0f) },
             hazeState = hazeState,
             onTakeShutter = {
                 if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {

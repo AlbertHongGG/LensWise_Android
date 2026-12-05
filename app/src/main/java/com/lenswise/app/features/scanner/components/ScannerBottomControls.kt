@@ -27,12 +27,26 @@ fun ScannerBottomControls(
     onTriggerAnalysis: () -> Unit,
     onSelectMode: (ScannerMode) -> Unit,
     modifier: Modifier = Modifier,
+    zoomPillVisible: Boolean = false,
+    zoomRatio: Float = 1.0f,
+    onResetZoom: () -> Unit = {},
     hazeState: HazeState? = null
 ) {
     Column(
         modifier = modifier.fillMaxWidth(),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        // 0. 動態手勢變焦倍率膠囊（僅縮放時或非 1.0x 時浮現）
+        ZoomIndicatorPill(
+            visible = zoomPillVisible,
+            zoomRatio = zoomRatio,
+            onResetToDefault = onResetZoom
+        )
+
+        if (zoomPillVisible) {
+            Spacer(modifier = Modifier.height(10.dp))
+        }
+
         // 1. 條件觸發之發光分析按鈕 (滿足最低張數時浮現)
         AnalysisActionButton(
             visible = uiState.canTriggerAnalysis,
