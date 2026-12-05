@@ -74,57 +74,61 @@ fun ReceiptPaperCard(
             .padding(24.dp)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            // 商店名稱 + 右上角極簡記帳狀態按鈕
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(modifier = Modifier.weight(1f)) {
-                    if (isStreaming && record.storeName.isEmpty()) {
-                        StreamingSkeleton(
-                            width = 140.dp,
-                            height = 28.dp,
-                            modifier = Modifier.padding(bottom = 8.dp)
-                        )
-                    } else {
-                        Text(
-                            text = record.storeName.ifBlank { "未知商店" },
-                            fontFamily = OutfitFontFamily,
-                            fontSize = 24.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = Color.Black,
-                            modifier = Modifier.clickable(
-                                interactionSource = interactionSource,
-                                indication = null,
-                                onClick = { onEditTarget(ReceiptEditTarget.StoreName(record.storeName)) }
-                            )
-                        )
-                    }
-                }
-
-                if (!isStreaming && onBookkeepingClick != null) {
-                    Spacer(modifier = Modifier.width(12.dp))
-                    ReceiptBookkeepingIconButton(
-                        isExported = record.isExported,
-                        isExporting = isExporting,
-                        onLightSurface = true,
-                        onClick = onBookkeepingClick
+            // 商店名稱（完整寬度）
+            if (isStreaming && record.storeName.isEmpty()) {
+                StreamingSkeleton(
+                    width = 140.dp,
+                    height = 28.dp,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+            } else {
+                Text(
+                    text = record.storeName.ifBlank { "未知商店" },
+                    fontFamily = OutfitFontFamily,
+                    fontSize = 24.sp,
+                    fontWeight = FontWeight.Bold,
+                    color = Color.Black,
+                    modifier = Modifier.clickable(
+                        interactionSource = interactionSource,
+                        indication = null,
+                        onClick = { onEditTarget(ReceiptEditTarget.StoreName(record.storeName)) }
                     )
-                }
+                )
             }
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            // 收據日期
+            // 收據日期 + 後方接續極簡分享記帳按鈕
             if (isStreaming && (record.receiptDate == null || record.receiptDate.isEmpty())) {
                 StreamingSkeleton(width = 100.dp, height = 16.dp)
             } else {
-                Text(
-                    text = record.receiptDate ?: "",
-                    fontFamily = OutfitFontFamily,
-                    fontSize = 14.sp,
-                    color = Color.Gray
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    val dateText = record.receiptDate.orEmpty()
+                    if (dateText.isNotEmpty()) {
+                        Text(
+                            text = dateText,
+                            fontFamily = OutfitFontFamily,
+                            fontSize = 14.sp,
+                            color = Color.Gray,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        if (!isStreaming && onBookkeepingClick != null) {
+                            Spacer(modifier = Modifier.width(6.dp))
+                        }
+                    }
+
+                    if (!isStreaming && onBookkeepingClick != null) {
+                        ReceiptBookkeepingIconButton(
+                            isExported = record.isExported,
+                            isExporting = isExporting,
+                            onLightSurface = true,
+                            onClick = onBookkeepingClick
+                        )
+                    }
+                }
             }
 
             // 分隔線

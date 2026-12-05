@@ -116,27 +116,31 @@ fun ReceiptHistoryCard(
 
                 Spacer(modifier = Modifier.height(4.dp))
 
-                Text(
-                    text = amountText,
-                    style = AppTypography.itemValue.copy(
-                        fontSize = 14.sp,
-                        color = AppColors.primary
-                    ),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = amountText,
+                        style = AppTypography.itemValue.copy(
+                            fontSize = 14.sp,
+                            color = AppColors.primary
+                        ),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
 
-            if (onBookkeepingClick != null) {
-                Spacer(modifier = Modifier.width(8.dp))
-                ReceiptBookkeepingIconButton(
-                    isExported = record.isExported,
-                    isExporting = isExporting,
-                    onClick = onBookkeepingClick
-                )
+                    if (onBookkeepingClick != null) {
+                        Spacer(modifier = Modifier.width(6.dp))
+                        ReceiptBookkeepingIconButton(
+                            isExported = record.isExported,
+                            isExporting = isExporting,
+                            onClick = onBookkeepingClick
+                        )
+                    }
+                }
             }
-
-            Spacer(modifier = Modifier.width(8.dp))
 
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
