@@ -48,7 +48,6 @@ class CaptureAndProcessImageUseCaseTest {
         override suspend fun focusAndMeter(meteringPoint: androidx.camera.core.MeteringPoint) =
             com.lenswise.app.core.camera.FocusStatus.FOCUSED
         override fun setExposureCompensationIndex(index: Int) {}
-        override fun setTorchEnabled(enabled: Boolean) {}
         override fun unbind() {}
         override fun release() {}
     }

@@ -21,9 +21,7 @@ data class CameraControlState(
     val exposureIndex: Int = 0,
     val minExposureIndex: Int = 0,
     val maxExposureIndex: Int = 0,
-    val exposureStepEv: Float = 0f,
-    val isTorchAvailable: Boolean = false,
-    val isTorchEnabled: Boolean = false
+    val exposureStepEv: Float = 0f
 ) {
     val isExposureSupported: Boolean
         get() = minExposureIndex < maxExposureIndex

@@ -57,11 +57,6 @@ interface CameraService {
     fun setExposureCompensationIndex(index: Int)
 
     /**
-     * 開關常亮補光燈（Torch）。
-     */
-    fun setTorchEnabled(enabled: Boolean)
-
-    /**
      * 暫時解綁相機 (例如開啟全螢幕相簿時休眠相機，釋放硬體運算資源)。
      */
     fun unbind()

@@ -9,13 +9,11 @@ import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.ImageProxy
 import androidx.camera.core.MeteringPoint
 import androidx.camera.core.Preview
-import androidx.camera.core.TorchState
 import androidx.camera.core.UseCaseGroup
 import androidx.camera.core.ViewPort
 import androidx.camera.lifecycle.ProcessCameraProvider
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.Observer
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.asExecutor
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -33,7 +31,7 @@ import kotlin.coroutines.resume
  * 核心能力：
  * 1. UseCaseGroup + ViewPort 幾何同步：確保預覽、點擊對焦座標與最終成片裁切一致。
  * 2. AF + AE + AWB 三合一對焦測光：回傳硬體真實對焦結果 [FocusStatus]。
- * 3. 原生級曝光補償 (EV)、真實倍率變焦 (ZoomRatio) 與常亮補光燈 (Torch) 控制。
+ * 3. 原生級曝光補償 (EV) 與真實倍率變焦 (ZoomRatio) 控制。
  * 4. 低延遲快門 (CAPTURE_MODE_MINIMIZE_LATENCY) 減少手持拍攝模糊。
  */
 class CameraXServiceImpl(
@@ -51,9 +49,6 @@ class CameraXServiceImpl(
     private val mainExecutor by lazy { ContextCompat.getMainExecutor(appContext) }
     private val captureExecutor = Dispatchers.IO.asExecutor()
 
-    private var activeTorchObserver: Observer<Int>? = null
-    private var observedCamera: Camera? = null
-
     override suspend fun bindPreview(
         lifecycleOwner: LifecycleOwner,
         surfaceProvider: Preview.SurfaceProvider,
@@ -67,7 +62,6 @@ class CameraXServiceImpl(
             try {
                 val provider = cameraProviderFuture.get()
                 this.cameraProvider = provider
-                clearObservers()
                 provider.unbindAll()
 
                 val preview = Preview.Builder()
@@ -96,7 +90,7 @@ class CameraXServiceImpl(
                     useCaseGroup
                 )
                 this.camera = boundCamera
-                syncHardwareCapabilities(boundCamera, lifecycleOwner)
+                syncHardwareCapabilities(boundCamera)
 
                 if (continuation.isActive) {
                     continuation.resume(Result.success(Unit))
@@ -109,12 +103,11 @@ class CameraXServiceImpl(
         }, mainExecutor)
     }
 
-    private fun syncHardwareCapabilities(boundCamera: Camera, lifecycleOwner: LifecycleOwner) {
+    private fun syncHardwareCapabilities(boundCamera: Camera) {
         val info = boundCamera.cameraInfo
         val zoom = info.zoomState.value
         val exposure = info.exposureState
         val evRange = exposure.exposureCompensationRange
-        val hasFlash = info.hasFlashUnit()
 
         _controlState.value = CameraControlState(
             isReady = true,
@@ -124,29 +117,8 @@ class CameraXServiceImpl(
             exposureIndex = exposure.exposureCompensationIndex,
             minExposureIndex = if (exposure.isExposureCompensationSupported) evRange.lower else 0,
             maxExposureIndex = if (exposure.isExposureCompensationSupported) evRange.upper else 0,
-            exposureStepEv = exposure.exposureCompensationStep.toFloat(),
-            isTorchAvailable = hasFlash,
-            isTorchEnabled = info.torchState.value == TorchState.ON
+            exposureStepEv = exposure.exposureCompensationStep.toFloat()
         )
-
-        if (hasFlash) {
-            val observer = Observer<Int> { state ->
-                _controlState.update { it.copy(isTorchEnabled = state == TorchState.ON) }
-            }
-            info.torchState.observe(lifecycleOwner, observer)
-            observedCamera = boundCamera
-            activeTorchObserver = observer
-        }
-    }
-
-    private fun clearObservers() {
-        val obs = activeTorchObserver
-        val cam = observedCamera
-        if (obs != null && cam != null) {
-            cam.cameraInfo.torchState.removeObserver(obs)
-        }
-        activeTorchObserver = null
-        observedCamera = null
     }
 
     override suspend fun capturePhoto(): Result<RawCameraCapture> = suspendCancellableCoroutine { continuation ->
@@ -243,18 +215,9 @@ class CameraXServiceImpl(
         camera?.cameraControl?.setExposureCompensationIndex(clamped)
     }
 
-    override fun setTorchEnabled(enabled: Boolean) {
-        val cam = camera ?: return
-        if (!cam.cameraInfo.hasFlashUnit()) return
-        cam.cameraControl.enableTorch(enabled)
-        _controlState.update { it.copy(isTorchEnabled = enabled) }
-    }
-
     override fun unbind() {
         mainExecutor.execute {
             runCatching {
-                camera?.cameraControl?.enableTorch(false)
-                clearObservers()
                 cameraProvider?.unbindAll()
             }
             camera = null

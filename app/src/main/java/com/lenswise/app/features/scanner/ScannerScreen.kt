@@ -127,15 +127,10 @@ fun ScannerScreen(
             )
         }
 
-        // 2. 頂部列 (設定、補光燈與歷史紀錄入口)
+        // 2. 頂部列 (設定與歷史紀錄入口)
         ScannerTopBar(
             onNavigateToSettings = onNavigateToSettings,
             onNavigateToHistory = onNavigateToHistory,
-            isTorchAvailable = cameraControlState.isTorchAvailable,
-            isTorchEnabled = cameraControlState.isTorchEnabled,
-            onToggleTorch = {
-                cameraService.setTorchEnabled(!cameraControlState.isTorchEnabled)
-            },
             modifier = Modifier.align(Alignment.TopCenter)
         )
 
