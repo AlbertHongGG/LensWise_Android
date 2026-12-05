@@ -53,6 +53,8 @@ class LensWiseApplication : Application(), ImageLoaderFactory {
         private set
     lateinit var captureAndProcessImageUseCase: com.lenswise.app.domain.scanner.CaptureAndProcessImageUseCase
         private set
+    lateinit var receiptBookkeepingService: com.lenswise.app.features.receipt.service.ReceiptBookkeepingService
+        private set
 
     override fun onCreate() {
         super.onCreate()
@@ -71,6 +73,10 @@ class LensWiseApplication : Application(), ImageLoaderFactory {
             cameraService = cameraService,
             imageProcessingService = imageProcessingService,
             capturedImageRepository = capturedImageRepository
+        )
+        receiptBookkeepingService = com.lenswise.app.features.receipt.service.ReceiptBookkeepingService(
+            gateway = com.lenswise.app.features.receipt.data.bookkeeping.AndroidEquityTrackerGateway(this),
+            historyRepository = receiptHistoryRepository
         )
 
         com.lenswise.app.presentation.notification.NotificationController.addListener { type, message ->

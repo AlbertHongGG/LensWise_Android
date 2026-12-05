@@ -94,6 +94,6 @@ class ReceiptHistoryRepositoryTest {
         assertEquals("消費稅 8%", deserialized.taxes[0].name)
         assertEquals(881.0, deserialized.taxes[0].amount, 0.001)
         assertEquals(11912.0, deserialized.totalAmount, 0.001)
-        assertEquals("JPY 11912", deserialized.displaySubtitle)
+        assertEquals("¥ 11912", deserialized.displaySubtitle)
     }
 }

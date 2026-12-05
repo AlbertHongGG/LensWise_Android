@@ -15,6 +15,8 @@ import com.lenswise.app.features.comparison.data.ComparisonHistoryRepository
 import com.lenswise.app.features.menu.data.MenuHistoryRepository
 import com.lenswise.app.features.product.data.ProductHistoryRepository
 import com.lenswise.app.features.receipt.data.ReceiptHistoryRepository
+import com.lenswise.app.features.receipt.presentation.BookkeepingNotificationReporter
+import com.lenswise.app.features.receipt.service.ReceiptBookkeepingService
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -46,6 +48,7 @@ class HistoryViewModel(
     private val productRepo: ProductHistoryRepository,
     private val comparisonRepo: ComparisonHistoryRepository,
     private val menuRepo: MenuHistoryRepository,
+    private val bookkeepingService: ReceiptBookkeepingService? = null,
     initialTab: Int = 0,
     scope: CoroutineScope? = null
 ) : ViewModel() {
@@ -66,6 +69,23 @@ class HistoryViewModel(
 
     private val _deletingRecordIds = MutableStateFlow<Set<String>>(emptySet())
     val deletingRecordIds: StateFlow<Set<String>> = _deletingRecordIds.asStateFlow()
+
+    private val _exportingRecordIds = MutableStateFlow<Set<String>>(emptySet())
+    val exportingRecordIds: StateFlow<Set<String>> = _exportingRecordIds.asStateFlow()
+
+    fun exportReceipt(record: ReceiptScannerRecord) {
+        val exporter = bookkeepingService ?: return
+        if (record.id in _exportingRecordIds.value) return
+        _exportingRecordIds.update { it + record.id }
+        vmScope.launch {
+            try {
+                val result = exporter.exportReceipt(record)
+                BookkeepingNotificationReporter.report(result)
+            } finally {
+                _exportingRecordIds.update { it - record.id }
+            }
+        }
+    }
 
     fun selectTab(index: Int) {
         _uiState.update { it.copy(selectedTabIndex = index) }
@@ -115,7 +135,8 @@ class HistoryViewModel(
                     receiptRepo = app.receiptHistoryRepository,
                     productRepo = app.productHistoryRepository,
                     comparisonRepo = app.comparisonHistoryRepository,
-                    menuRepo = app.menuHistoryRepository
+                    menuRepo = app.menuHistoryRepository,
+                    bookkeepingService = app.receiptBookkeepingService
                 )
             }
         }

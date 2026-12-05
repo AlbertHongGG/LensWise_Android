@@ -20,6 +20,14 @@
     <!-- Haptics -->
     <uses-permission android:name="android.permission.VIBRATE" />
 
+    <!-- EquityTracker Cross-App Receipt Import -->
+    <uses-permission android:name="com.jasonhong.equitytracker.permission.IMPORT_RECEIPTS" />
+
+    <queries>
+        <package android:name="com.jasonhong.equitytracker" />
+        <provider android:authorities="com.jasonhong.equitytracker.receipt.import" />
+    </queries>
+
     <application
         android:name=".LensWiseApplication"
         android:allowBackup="true"

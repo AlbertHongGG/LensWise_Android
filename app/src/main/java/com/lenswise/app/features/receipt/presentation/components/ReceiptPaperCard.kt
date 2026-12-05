@@ -53,6 +53,8 @@ import com.lenswise.app.presentation.theme.OutfitFontFamily
 fun ReceiptPaperCard(
     record: ReceiptScannerRecord,
     isStreaming: Boolean,
+    isExporting: Boolean = false,
+    onBookkeepingClick: (() -> Unit)? = null,
     onUpdate: (ReceiptScannerRecord) -> Unit = {},
     onEditTarget: (ReceiptEditTarget) -> Unit = {},
     modifier: Modifier = Modifier
@@ -72,26 +74,43 @@ fun ReceiptPaperCard(
             .padding(24.dp)
     ) {
         Column(modifier = Modifier.fillMaxWidth()) {
-            // 商店名稱
-            if (isStreaming && record.storeName.isEmpty()) {
-                StreamingSkeleton(
-                    width = 140.dp,
-                    height = 28.dp,
-                    modifier = Modifier.padding(bottom = 8.dp)
-                )
-            } else {
-                Text(
-                    text = record.storeName.ifBlank { "未知商店" },
-                    fontFamily = OutfitFontFamily,
-                    fontSize = 24.sp,
-                    fontWeight = FontWeight.Bold,
-                    color = Color.Black,
-                    modifier = Modifier.clickable(
-                        interactionSource = interactionSource,
-                        indication = null,
-                        onClick = { onEditTarget(ReceiptEditTarget.StoreName(record.storeName)) }
+            // 商店名稱 + 右上角極簡記帳狀態按鈕
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Box(modifier = Modifier.weight(1f)) {
+                    if (isStreaming && record.storeName.isEmpty()) {
+                        StreamingSkeleton(
+                            width = 140.dp,
+                            height = 28.dp,
+                            modifier = Modifier.padding(bottom = 8.dp)
+                        )
+                    } else {
+                        Text(
+                            text = record.storeName.ifBlank { "未知商店" },
+                            fontFamily = OutfitFontFamily,
+                            fontSize = 24.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.Black,
+                            modifier = Modifier.clickable(
+                                interactionSource = interactionSource,
+                                indication = null,
+                                onClick = { onEditTarget(ReceiptEditTarget.StoreName(record.storeName)) }
+                            )
+                        )
+                    }
+                }
+
+                if (!isStreaming && onBookkeepingClick != null) {
+                    Spacer(modifier = Modifier.width(12.dp))
+                    ReceiptBookkeepingIconButton(
+                        isExported = record.isExported,
+                        isExporting = isExporting,
+                        onLightSurface = true,
+                        onClick = onBookkeepingClick
                     )
-                )
+                }
             }
 
             Spacer(modifier = Modifier.height(8.dp))

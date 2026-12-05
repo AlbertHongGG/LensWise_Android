@@ -39,6 +39,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lenswise.app.core.util.AmountFormatter
+import com.lenswise.app.domain.model.currency.CurrencySpec
 import com.lenswise.app.domain.model.receipt.ReceiptItem
 import com.lenswise.app.presentation.components.sheet.LensWiseFixedSheet
 import com.lenswise.app.presentation.components.sheet.LensWiseSheetHandle
@@ -387,7 +388,7 @@ fun ReceiptEditBottomSheet(
                             }
                         }
 
-                        val currencyPrefix = if (target.currency.isNotBlank()) "${target.currency} " else ""
+                        val currencyPrefix = CurrencySpec.displaySymbol(target.currency)?.let { "$it " } ?: ""
 
                         TextField(
                             value = amountText,

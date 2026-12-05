@@ -77,6 +77,8 @@ fun ReceiptDetailScreen(
 
     val liveState by viewModel?.uiState?.collectAsState()
         ?: remember { mutableStateOf(ScanSessionUiState(record = record)) }
+    val isExporting by viewModel?.isExporting?.collectAsState()
+        ?: remember { mutableStateOf(false) }
 
     var localRecord by remember(record) { mutableStateOf(record) }
 
@@ -133,6 +135,14 @@ fun ReceiptDetailScreen(
             ReceiptPaperCard(
                 record = currentRecord,
                 isStreaming = isStreaming,
+                isExporting = isExporting,
+                onBookkeepingClick = if (viewModel != null) {
+                    {
+                        viewModel.exportToEquityTracker(currentRecord) { exportedAt ->
+                            localRecord = currentRecord.copy(exportedAt = exportedAt)
+                        }
+                    }
+                } else null,
                 onUpdate = { updated ->
                     localRecord = updated
                     viewModel?.updateAndPersistRecord(updated)

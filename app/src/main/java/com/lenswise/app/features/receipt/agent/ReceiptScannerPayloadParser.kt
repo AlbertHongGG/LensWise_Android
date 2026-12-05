@@ -1,5 +1,6 @@
 package com.lenswise.app.features.receipt.agent
 
+import com.lenswise.app.domain.model.currency.CurrencySpec
 import com.lenswise.app.domain.model.receipt.ReceiptFeeItem
 import com.lenswise.app.domain.model.receipt.ReceiptItem
 import com.lenswise.app.domain.model.receipt.ReceiptScannerRecord
@@ -126,8 +127,8 @@ object ReceiptScannerPayloadParser {
         val rawStoreName = dataNode["storeName"]?.jsonPrimitive?.contentOrNull?.trim().orEmpty()
         val rawDate = (dataNode["receiptDateTime"] ?: dataNode["receiptDate"])?.jsonPrimitive?.contentOrNull?.trim()
         val receiptDate = if (!rawDate.isNullOrEmpty()) rawDate else null
-        val rawCurrency = dataNode["currency"]?.jsonPrimitive?.contentOrNull?.trim()
-        val currency = if (!rawCurrency.isNullOrEmpty()) rawCurrency else null
+        val rawCurrency = dataNode["currency"]?.jsonPrimitive?.contentOrNull
+        val currency = CurrencySpec.normalizeCode(rawCurrency)
 
         // Items (僅放行 100% isComplete 的品項)
         val completeItems = mutableListOf<ReceiptItem>()

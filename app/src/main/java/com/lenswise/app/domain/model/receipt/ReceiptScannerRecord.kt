@@ -27,8 +27,13 @@ data class ReceiptScannerRecord(
     val taxes: List<ReceiptFeeItem> = emptyList(),
     val totalAmount: Double = 0.0,
     override val imagePaths: List<String> = emptyList(),
-    val chatHistory: List<ChatMessage> = emptyList()
+    val chatHistory: List<ChatMessage> = emptyList(),
+    val exportedAt: Long? = null
 ) : IHistoryRecord, Parcelable {
+
+    @IgnoredOnParcel
+    val isExported: Boolean
+        get() = exportedAt != null
 
     @IgnoredOnParcel
     override val displayTitle: String
@@ -37,8 +42,7 @@ data class ReceiptScannerRecord(
     @IgnoredOnParcel
     override val displaySubtitle: String
         get() = if (totalAmount > 0.0) {
-            val curr = currency ?: "$"
-            AmountFormatter.formatWithCurrency(curr, totalAmount)
+            AmountFormatter.formatWithCurrency(currency, totalAmount)
         } else {
             "無金額資訊"
         }

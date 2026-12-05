@@ -116,6 +116,7 @@ fun HistoryScreen(
     val comparisons by vm.comparisons.collectAsState()
     val menus by vm.menus.collectAsState()
     val deletingRecordIds by vm.deletingRecordIds.collectAsState()
+    val exportingRecordIds by vm.exportingRecordIds.collectAsState()
 
     val visibleReceipts = remember(receipts, deletingRecordIds) {
         receipts.filter { it.id !in deletingRecordIds }
@@ -189,6 +190,8 @@ fun HistoryScreen(
                                         val isBeingDragged = dragDropState.isDragging && dragDropState.activeItem?.id == record.id
                                         ReceiptHistoryCard(
                                             record = record,
+                                            isExporting = record.id in exportingRecordIds,
+                                            onBookkeepingClick = { vm.exportReceipt(record) },
                                             onClick = { onNavigateToReceiptDetail(record) },
                                             modifier = Modifier
                                                 .animateItem()

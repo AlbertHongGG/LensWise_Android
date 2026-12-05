@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lenswise.app.core.util.AmountFormatter
 import com.lenswise.app.domain.model.receipt.ReceiptScannerRecord
+import com.lenswise.app.features.receipt.presentation.components.ReceiptBookkeepingIconButton
 import com.lenswise.app.presentation.theme.AppColors
 import com.lenswise.app.presentation.theme.AppTypography
 import com.lenswise.app.presentation.theme.OutfitFontFamily
@@ -45,6 +46,8 @@ import com.lenswise.app.presentation.theme.OutfitFontFamily
 @Composable
 fun ReceiptHistoryCard(
     record: ReceiptScannerRecord,
+    isExporting: Boolean = false,
+    onBookkeepingClick: (() -> Unit)? = null,
     onClick: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
@@ -123,6 +126,17 @@ fun ReceiptHistoryCard(
                     overflow = TextOverflow.Ellipsis
                 )
             }
+
+            if (onBookkeepingClick != null) {
+                Spacer(modifier = Modifier.width(8.dp))
+                ReceiptBookkeepingIconButton(
+                    isExported = record.isExported,
+                    isExporting = isExporting,
+                    onClick = onBookkeepingClick
+                )
+            }
+
+            Spacer(modifier = Modifier.width(8.dp))
 
             Icon(
                 imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,

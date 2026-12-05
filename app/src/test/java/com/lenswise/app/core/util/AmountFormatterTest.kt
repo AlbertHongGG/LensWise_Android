@@ -30,10 +30,12 @@ class AmountFormatterTest {
     }
 
     @Test
-    fun formatWithCurrency_shouldFormatWithCurrencyPrefixCorrectly() {
-        assertEquals("JPY 2300", AmountFormatter.formatWithCurrency("JPY", 2300.0))
-        assertEquals("NT$ 145", AmountFormatter.formatWithCurrency("NT$", 145.0))
-        assertEquals("$ 12.5", AmountFormatter.formatWithCurrency("$", 12.5))
+    fun formatWithCurrency_shouldMapIsoCodesToDisplaySymbols() {
+        assertEquals("¥ 2300", AmountFormatter.formatWithCurrency("JPY", 2300.0))
+        assertEquals("NT$ 145", AmountFormatter.formatWithCurrency("twd", 145.0))
+        assertEquals("US$ 12.5", AmountFormatter.formatWithCurrency("USD", 12.5))
+        assertEquals("€ 19.9", AmountFormatter.formatWithCurrency("EUR", 19.9))
+        assertEquals("SEK 100", AmountFormatter.formatWithCurrency("SEK", 100.0))
         assertEquals("900", AmountFormatter.formatWithCurrency(null, 900.0))
         assertEquals("900", AmountFormatter.formatWithCurrency("", 900.0))
     }
