@@ -43,6 +43,7 @@ import com.lenswise.app.features.comparison.presentation.components.ComparisonHe
 import com.lenswise.app.features.comparison.presentation.components.ComparisonRosterBar
 import com.lenswise.app.features.comparison.presentation.components.ComparisonUnifiedBoard
 import com.lenswise.app.features.comparison.presentation.components.ReplaceContenderBottomSheet
+import com.lenswise.app.features.comparison.presentation.components.SwapContenderSlot
 import com.lenswise.app.presentation.components.GlassActionButton
 import com.lenswise.app.presentation.components.chat.AiChatBottomSheet
 import java.io.File
@@ -234,13 +235,18 @@ fun ComparisonResultScreen(
                 )
             }
 
-            // 5. 替換對手雙選項彈窗 (自適應緊湊高度，剛好顯示【替換左側】與【替換右側】2 個選項)
+            // 5. 替換對手雙選項面板
             if (selectedSwapCandidate >= 0) {
+                fun buildSlot(index: Int): SwapContenderSlot {
+                    val product = effectiveRecord.products.getOrNull(index)
+                    val name = product?.let { it.translatedName.ifBlank { it.originalName } }.orEmpty()
+                    return SwapContenderSlot(name = name, imageModel = getImageModel(index))
+                }
+
                 ReplaceContenderBottomSheet(
-                    targetIndex = selectedSwapCandidate,
-                    targetImageModel = getImageModel(selectedSwapCandidate),
-                    leftImageModel = getImageModel(leftIndex),
-                    rightImageModel = getImageModel(rightIndex),
+                    target = buildSlot(selectedSwapCandidate),
+                    left = buildSlot(leftIndex),
+                    right = buildSlot(rightIndex),
                     onSwapLeft = {
                         leftIndex = selectedSwapCandidate
                         selectedSwapCandidate = -1
