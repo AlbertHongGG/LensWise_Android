@@ -53,9 +53,10 @@ import com.lenswise.app.presentation.components.chat.AiChatBottomSheet
 /**
  * 商品比對結果畫面 (ComparisonResultScreen)。
  *
- * 1:1 對齊 ProductDetailScreen 沉浸式層疊視覺架構：
- * - 頂部 48% 滿版左右雙圖舞台，套用 Haze 即時高斯模糊取樣。
- * - 42% 高度起交疊 32dp 圓角主卡，內含雙語品名標頭、0.8dp 極細分隔線與無框單維度輪播。
+ * 沉浸式層疊視覺架構：
+ * - 頂部 44% 滿版左右雙圖舞台，套用 Haze 即時高斯模糊取樣。
+ * - 38% 高度起交疊 32dp 圓角主卡，依序呈現獨立膠囊列、24sp 主題大標題、降階雙語品名（含中軸細線）、
+ *   0.8dp 水平細線與無框單維度輪播。
  * - 右上角懸浮毛玻璃按鈕群（AI 推薦總結、產品圖鑑、AI 深度探討）。
  */
 @Composable
@@ -118,9 +119,9 @@ fun ComparisonResultScreen(
         modifier = modifier.fillMaxSize()
     ) { _ ->
         Box(modifier = Modifier.fillMaxSize()) {
-            // 1. 頂部 48% 高度沉浸式滿版雙圖舞台
-            val topStageHeight = screenHeight * 0.48f
-            val cardTopOffset = screenHeight * 0.42f
+            // 1. 頂部 44% 高度沉浸式滿版雙圖舞台
+            val topStageHeight = screenHeight * 0.44f
+            val cardTopOffset = screenHeight * 0.38f
             val cardOverlapHeight = topStageHeight - cardTopOffset
 
             Box(
@@ -141,7 +142,7 @@ fun ComparisonResultScreen(
                 )
             }
 
-            // 2. 42% 高度起交疊之 32dp 圓角主卡
+            // 2. 38% 高度起交疊之 32dp 圓角主卡
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -153,10 +154,12 @@ fun ComparisonResultScreen(
                     )
                     .clip(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))
                     .background(bgColor)
-                    .padding(top = 26.dp)
+                    .padding(top = 24.dp)
             ) {
                 Column(modifier = Modifier.fillMaxSize()) {
                     ComparisonContenderHeader(
+                        title = effectiveRecord.title,
+                        totalProductCount = totalProductCount,
                         leftTranslatedName = leftProduct?.translatedName.orEmpty(),
                         leftOriginalName = leftProduct?.originalName.orEmpty(),
                         rightTranslatedName = rightProduct?.translatedName.orEmpty(),
@@ -165,7 +168,7 @@ fun ComparisonResultScreen(
                         modifier = Modifier.padding(horizontal = 24.dp)
                     )
 
-                    Spacer(modifier = Modifier.height(18.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
 
                     HorizontalDivider(
                         thickness = 0.8.dp,
@@ -187,7 +190,7 @@ fun ComparisonResultScreen(
                 }
             }
 
-            // 3. 右上角浮動毛玻璃按鈕群 (1:1 對齊 ProductDetailScreen)
+            // 3. 右上角浮動毛玻璃按鈕群
             Row(
                 modifier = Modifier
                     .align(Alignment.TopEnd)

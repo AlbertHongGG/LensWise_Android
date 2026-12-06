@@ -46,11 +46,11 @@ import com.lenswise.app.presentation.theme.AppColors
 import com.lenswise.app.presentation.theme.OutfitFontFamily
 
 /**
- * 無框化單維度比較輪播 (ComparisonDimensionPager)。
+ * 純淨無框單維度比較輪播 (ComparisonDimensionPager)。
  *
- * 1. 直接融入交疊 32dp 主卡畫布，徹底移除「框中框」與固定高度大白盒。
- * 2. 每次聚焦呈現單一比較維度：語意圖示 + 維度標題 + 自然貼合內文高度的左右雙欄排版（中央 0.8dp 極細分隔線）。
- * 3. 共用 [CapsulePageIndicator] 居中置於底部，提示目前所在的比較維度。
+ * 1. 直接融入交疊 32dp 主卡畫布，零框中框、零多餘頁碼標籤。
+ * 2. 每次聚焦呈現單一比較維度：語意圖示 + 維度標題 + 無框左右雙欄內文（中央 0.8dp 垂直細線與上方品名中軸對齊）。
+ * 3. 共用 [CapsulePageIndicator] 居中置於底部安全區上方。
  */
 @Composable
 fun ComparisonDimensionPager(
@@ -145,21 +145,21 @@ private fun DimensionPageContent(
                 imageVector = resolveAspectIcon(point.aspect),
                 contentDescription = null,
                 tint = iconColor,
-                modifier = Modifier.size(20.dp)
+                modifier = Modifier.size(19.dp)
             )
             Spacer(modifier = Modifier.width(8.dp))
             Text(
                 text = point.aspect,
                 fontFamily = OutfitFontFamily,
-                fontSize = 18.sp,
+                fontSize = 17.sp,
                 fontWeight = FontWeight.Bold,
                 color = titleColor
             )
         }
 
-        Spacer(modifier = Modifier.height(16.dp))
+        Spacer(modifier = Modifier.height(14.dp))
 
-        // 無框左右雙欄內文（中央 0.8dp 極細線隨較高欄位自然延展）
+        // 無框左右雙欄內文（中央 0.8dp 細線與上方品名中軸對齊）
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -204,8 +204,8 @@ private fun SkeletonDimensionContent(isDark: Boolean) {
     val dividerColor = if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.07f)
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        StreamingSkeleton(width = 132.dp, height = 20.dp, isDark = isDark)
-        Spacer(modifier = Modifier.height(18.dp))
+        StreamingSkeleton(width = 128.dp, height = 18.dp, isDark = isDark)
+        Spacer(modifier = Modifier.height(16.dp))
         Row(
             modifier = Modifier
                 .fillMaxWidth()
