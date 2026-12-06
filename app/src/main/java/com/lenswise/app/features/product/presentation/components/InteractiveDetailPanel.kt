@@ -58,24 +58,28 @@ import com.lenswise.app.features.product.domain.SpecItemParser
 import com.lenswise.app.presentation.components.GlassActionButton
 import com.lenswise.app.presentation.components.sheet.LensWiseAdjustableDrawer
 import com.lenswise.app.presentation.components.sheet.LensWiseSheetHandle
+import com.lenswise.app.presentation.components.sheet.LensWiseSheetHeader
 import com.lenswise.app.presentation.theme.AppColors
+
+enum class ProductDetailSheetType {
+    DETAILS,
+    PROS_CONS
+}
 
 /**
  * 商品右上方浮動操作互動面板 (InteractiveDetailPanel)。
- * 1:1 對齊 LensWise Flutter 版與圖一：
- * 水平並排 3 顆極致毛玻璃按鈕（成分與過敏原、適合對象分析、AI 深度對話）。
- * 支援串流即時響應（直接讀取屬性，絕不靜態快取）與 Haze 即時高斯模糊。
+ * 水平並排毛玻璃按鈕（規格詳情、適合對象分析、AI 深度對話），
+ * 與 [ProductSummarySection] 共用單一 [ProductDetailSheetType] 狀態。
  */
 @Composable
 fun InteractiveDetailPanel(
     record: ProductLensRecord,
+    activeSheet: ProductDetailSheetType?,
+    onActiveSheetChange: (ProductDetailSheetType?) -> Unit,
     onOpenChat: () -> Unit,
     modifier: Modifier = Modifier,
     hazeState: HazeState? = null
 ) {
-    var showDetailsSheet by remember { mutableStateOf(false) }
-    var showProsConsSheet by remember { mutableStateOf(false) }
-
     val hasDetails = record.detailSections.isNotEmpty() || record.cautions.isNotEmpty()
     val hasProsCons = record.whenRecommended.isNotEmpty() || record.whenNotRecommended.isNotEmpty()
     val detailIcon = record.category.resolveIcon()
@@ -89,7 +93,7 @@ fun InteractiveDetailPanel(
             GlassActionButton(
                 icon = detailIcon,
                 contentDescription = record.category.detailSheetTitle,
-                onClick = { showDetailsSheet = true },
+                onClick = { onActiveSheetChange(ProductDetailSheetType.DETAILS) },
                 hazeState = hazeState
             )
         }
@@ -98,7 +102,7 @@ fun InteractiveDetailPanel(
             GlassActionButton(
                 icon = Icons.Outlined.PeopleOutline,
                 contentDescription = "適合對象分析",
-                onClick = { showProsConsSheet = true },
+                onClick = { onActiveSheetChange(ProductDetailSheetType.PROS_CONS) },
                 hazeState = hazeState
             )
         }
@@ -111,10 +115,10 @@ fun InteractiveDetailPanel(
         )
     }
 
-    if (showDetailsSheet) {
+    if (activeSheet == ProductDetailSheetType.DETAILS) {
         val isDark = isSystemInDarkTheme()
         LensWiseAdjustableDrawer(
-            onDismissRequest = { showDetailsSheet = false },
+            onDismissRequest = { onActiveSheetChange(null) },
             defaultHeightRatio = 0.65f,
             maxHeightRatio = 0.90f,
             hasScrim = true,
@@ -126,7 +130,7 @@ fun InteractiveDetailPanel(
                 ) {
                     LensWiseSheetHandle(isDark = isDark)
                     Spacer(modifier = Modifier.height(12.dp))
-                    ProductSheetHeader(
+                    LensWiseSheetHeader(
                         icon = detailIcon,
                         title = record.category.detailSheetTitle
                     )
@@ -145,10 +149,10 @@ fun InteractiveDetailPanel(
         )
     }
 
-    if (showProsConsSheet) {
+    if (activeSheet == ProductDetailSheetType.PROS_CONS) {
         val isDark = isSystemInDarkTheme()
         LensWiseAdjustableDrawer(
-            onDismissRequest = { showProsConsSheet = false },
+            onDismissRequest = { onActiveSheetChange(null) },
             defaultHeightRatio = 0.65f,
             maxHeightRatio = 0.90f,
             hasScrim = true,
@@ -160,7 +164,7 @@ fun InteractiveDetailPanel(
                 ) {
                     LensWiseSheetHandle(isDark = isDark)
                     Spacer(modifier = Modifier.height(12.dp))
-                    ProductSheetHeader(
+                    LensWiseSheetHeader(
                         icon = Icons.Outlined.PeopleOutline,
                         title = "適合對象分析"
                     )
@@ -180,7 +184,7 @@ fun InteractiveDetailPanel(
     }
 }
 
-private fun ProductCategory.resolveIcon(): ImageVector = when (this) {
+internal fun ProductCategory.resolveIcon(): ImageVector = when (this) {
     ProductCategory.FOOD -> Icons.Outlined.Restaurant
     ProductCategory.MEDICINE -> Icons.Outlined.Medication
     ProductCategory.COSMETIC -> Icons.Outlined.Spa

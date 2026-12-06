@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.sp
 import com.lenswise.app.presentation.components.StreamingSkeleton
 import com.lenswise.app.presentation.components.sheet.LensWiseAdjustableDrawer
 import com.lenswise.app.presentation.components.sheet.LensWiseSheetHandle
+import com.lenswise.app.presentation.components.sheet.LensWiseSheetHeader
 import com.lenswise.app.presentation.theme.AppColors
 
 /**
@@ -62,42 +63,16 @@ fun AiVerdictBottomSheet(
         headerContent = { dragModifier ->
             // 把手與標題整塊作為拖曳感應區
             Column(
-                modifier = dragModifier.fillMaxWidth()
+                modifier = dragModifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp)
             ) {
                 LensWiseSheetHandle(isDark = isDark)
-
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 24.dp)
-                        .padding(bottom = 16.dp, top = 4.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(CircleShape)
-                            .background(AppColors.primary.copy(alpha = 0.15f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.AutoAwesome,
-                            contentDescription = null,
-                            tint = AppColors.primary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(14.dp))
-                    Text(
-                        text = "AI 推薦總結",
-                        style = androidx.compose.ui.text.TextStyle(
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (isDark) Color.White else Color(0xFF111418),
-                            letterSpacing = 0.5.sp
-                        )
-                    )
-                }
+                Spacer(modifier = Modifier.height(12.dp))
+                LensWiseSheetHeader(
+                    icon = Icons.Default.AutoAwesome,
+                    title = "AI 推薦總結"
+                )
             }
         },
         content = {
@@ -107,6 +82,7 @@ fun AiVerdictBottomSheet(
                     modifier = Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 24.dp)
+                        .padding(top = 18.dp)
                 ) {
                     StreamingSkeleton(modifier = Modifier.fillMaxWidth(), height = 20.dp, isDark = isDark)
                     Spacer(modifier = Modifier.height(12.dp))
@@ -121,7 +97,7 @@ fun AiVerdictBottomSheet(
                         .fillMaxSize()
                         .verticalScroll(scrollState)
                         .padding(horizontal = 24.dp)
-                        .padding(bottom = 36.dp)
+                        .padding(top = 18.dp, bottom = 36.dp)
                 ) {
                     RenderStructuredVerdictMarkdown(
                         markdown = summary,

@@ -41,6 +41,7 @@ import coil.compose.AsyncImage
 import com.lenswise.app.domain.model.comparison.ProductComparisonRecord
 import com.lenswise.app.presentation.components.sheet.LensWiseAdjustableDrawer
 import com.lenswise.app.presentation.components.sheet.LensWiseSheetHandle
+import com.lenswise.app.presentation.components.sheet.LensWiseSheetHeader
 import com.lenswise.app.presentation.theme.AppColors
 
 /**
@@ -74,43 +75,16 @@ fun ComparisonContendersDrawer(
         headerContent = { dragModifier ->
             // 將頂部把手與標題整塊作為拖曳區，大面積操作極度順暢
             Column(
-                modifier = dragModifier.fillMaxWidth()
+                modifier = dragModifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 24.dp)
             ) {
                 LensWiseSheetHandle(isDark = isDark)
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 24.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(40.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(AppColors.primary.copy(alpha = 0.12f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Outlined.ViewCarousel,
-                            contentDescription = null,
-                            tint = AppColors.primary,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(16.dp))
-                    Text(
-                        text = "產品圖鑑",
-                        style = androidx.compose.ui.text.TextStyle(
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = if (isDark) Color.White else Color(0xFF111418),
-                            letterSpacing = 0.5.sp
-                        )
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(10.dp))
+                Spacer(modifier = Modifier.height(12.dp))
+                LensWiseSheetHeader(
+                    icon = Icons.Outlined.ViewCarousel,
+                    title = "產品圖鑑"
+                )
             }
         },
         content = {
@@ -118,7 +92,7 @@ fun ComparisonContendersDrawer(
             // 獨立滾動，與外層抽屜高度手勢解耦
             LazyColumn(
                 modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 16.dp)
+                contentPadding = PaddingValues(start = 24.dp, end = 24.dp, top = 18.dp, bottom = 16.dp)
             ) {
                 itemsIndexed(products) { index, product ->
                     val isSelected = index == leftIndex || index == rightIndex

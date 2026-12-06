@@ -42,7 +42,8 @@ import com.lenswise.app.features.product.presentation.components.ImmersiveBackgr
 import com.lenswise.app.features.product.agent.ProductChatPrompts
 import com.lenswise.app.features.product.presentation.components.HeroTitleOverlay
 import com.lenswise.app.features.product.presentation.components.InteractiveDetailPanel
-import com.lenswise.app.features.product.presentation.components.VerdictFloatingCard
+import com.lenswise.app.features.product.presentation.components.ProductDetailSheetType
+import com.lenswise.app.features.product.presentation.components.ProductSummarySection
 import com.lenswise.app.presentation.components.chat.AiChatBottomSheet
 import java.io.File
 
@@ -87,6 +88,7 @@ fun ProductDetailScreen(
     }
 
     val hazeState = remember { HazeState() }
+    var activeSheet by remember { mutableStateOf<ProductDetailSheetType?>(null) }
     var showChatSheet by remember { mutableStateOf(false) }
     val scrollState = rememberScrollState()
 
@@ -146,20 +148,23 @@ fun ProductDetailScreen(
                         isLiveSession = isLiveSession
                     )
 
-                    Spacer(modifier = Modifier.height(24.dp))
+                    Spacer(modifier = Modifier.height(20.dp))
 
                     Box(modifier = Modifier.padding(horizontal = 24.dp)) {
-                        VerdictFloatingCard(
-                            summary = effectiveRecord.summary,
-                            isLiveSession = isLiveSession
+                        ProductSummarySection(
+                            record = effectiveRecord,
+                            isLiveSession = isLiveSession,
+                            onOpenSheet = { activeSheet = it }
                         )
                     }
                 }
             }
 
-            // 3. 右上角浮動按鈕群 (InteractiveDetailPanel, 對齊圖一：水平 3 顆毛玻璃 FAB，無返回鍵)
+            // 3. 右上角浮動按鈕群 (InteractiveDetailPanel)
             InteractiveDetailPanel(
                 record = effectiveRecord,
+                activeSheet = activeSheet,
+                onActiveSheetChange = { activeSheet = it },
                 onOpenChat = { showChatSheet = true },
                 hazeState = hazeState,
                 modifier = Modifier
