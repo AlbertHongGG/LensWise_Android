@@ -2,21 +2,22 @@ package com.lenswise.app.features.comparison.presentation
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.outlined.Summarize
 import androidx.compose.material.icons.outlined.ViewCarousel
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -28,8 +29,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.haze
@@ -38,29 +41,23 @@ import com.lenswise.app.core.scanner.ScanAnalysisStatus
 import com.lenswise.app.domain.model.comparison.ProductComparisonRecord
 import com.lenswise.app.features.comparison.agent.ComparisonChatPrompts
 import com.lenswise.app.features.comparison.presentation.components.AiVerdictBottomSheet
+import com.lenswise.app.features.comparison.presentation.components.ComparisonContenderHeader
 import com.lenswise.app.features.comparison.presentation.components.ComparisonContendersDrawer
-import com.lenswise.app.features.comparison.presentation.components.ComparisonHeroSection
-import com.lenswise.app.features.comparison.presentation.components.ComparisonRosterBar
-import com.lenswise.app.features.comparison.presentation.components.ComparisonUnifiedBoard
+import com.lenswise.app.features.comparison.presentation.components.ComparisonDimensionPager
+import com.lenswise.app.features.comparison.presentation.components.ComparisonImmersiveStage
 import com.lenswise.app.features.comparison.presentation.components.ReplaceContenderBottomSheet
 import com.lenswise.app.features.comparison.presentation.components.SwapContenderSlot
 import com.lenswise.app.presentation.components.GlassActionButton
 import com.lenswise.app.presentation.components.chat.AiChatBottomSheet
-import java.io.File
 
 /**
- * 商品比對結果與矩陣看板畫面 (ComparisonResultScreen)。
- * 1:1 絕對對齊 LensWise Flutter 版 ComparisonResultPage 與圖二：
- * - 徹底移除實體返回按鈕，統一遵循純手勢右滑返回 (CupertinoSwipeBackContainer)
- * - 頂部 Hero VS 雙雄展演看板 (220dp 高度、4dp 微間距、52dp 圓形光學居中 VS 徽章)
- * - 底層嵌入式統合矩陣 (Unified Board, 頂部縮進 196dp 貼合 Hero 後方，呈現 24dp 深度層次)
- * - 底部 Roster Bar 懸浮圓膠囊 (圖二修正：40dp 圓角膠囊、外層無裁切、18dp 完整白邊箭頭角標)
- * - 右上角 3 顆縱向排列毛玻璃 FAB（AI 對話、推薦總結、產品圖鑑）
- * - 產品圖鑑抽屜 (幾何高度精準對齊：剛好露出 2 個選項，上滑展開 85%)
- * - 替換對手彈窗 (wrapContentHeight，並列【替換左側】與【替換右側】2 個選項)
- * - 推薦總結抽屜 (兩段式高度：初始 60%，上滑展開 85%)。
+ * 商品比對結果畫面 (ComparisonResultScreen)。
+ *
+ * 1:1 對齊 ProductDetailScreen 沉浸式層疊視覺架構：
+ * - 頂部 48% 滿版左右雙圖舞台，套用 Haze 即時高斯模糊取樣。
+ * - 42% 高度起交疊 32dp 圓角主卡，內含雙語品名標頭、0.8dp 極細分隔線與無框單維度輪播。
+ * - 右上角懸浮毛玻璃按鈕群（AI 推薦總結、產品圖鑑、AI 深度探討）。
  */
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ComparisonResultScreen(
     record: ProductComparisonRecord,
@@ -70,6 +67,7 @@ fun ComparisonResultScreen(
     modifier: Modifier = Modifier
 ) {
     val isDark = isSystemInDarkTheme()
+    val screenHeight = LocalConfiguration.current.screenHeightDp.dp
     val state = viewModel?.uiState?.collectAsState()?.value
     val isStreaming = isLiveSession && (state?.status == ScanAnalysisStatus.STREAMING)
 
@@ -97,8 +95,6 @@ fun ComparisonResultScreen(
     }
 
     val totalProductCount = maxOf(imageResolver.count, effectiveRecord.products.size)
-
-    // 固化圖片來源解析器，以 File 原生類型供 Coil 毫秒級載入
     val getImageModel: (Int) -> Any? = remember(imageResolver) {
         { idx -> imageResolver.resolveFile(idx) }
     }
@@ -114,111 +110,117 @@ fun ComparisonResultScreen(
     }
 
     val bgColor = if (isDark) Color(0xFF121212) else Color(0xFFF8F9FA)
+    val leftProduct = effectiveRecord.products.getOrNull(leftIndex)
+    val rightProduct = effectiveRecord.products.getOrNull(rightIndex)
 
     Scaffold(
         containerColor = bgColor,
         modifier = modifier.fillMaxSize()
     ) { _ ->
         Box(modifier = Modifier.fillMaxSize()) {
-            val scrollState = rememberScrollState()
+            // 1. 頂部 48% 高度沉浸式滿版雙圖舞台
+            val topStageHeight = screenHeight * 0.48f
+            val cardTopOffset = screenHeight * 0.42f
+            val cardOverlapHeight = topStageHeight - cardTopOffset
 
-            // 1. 視口背景捕獲層 (Viewport Framebuffer Layer)
-            // 固定等於螢幕尺寸，記錄眼睛所見的實體畫面；
-            // 透過 drawWithContent 觀察 scrollState.value，確保在滑動時每一幀即時重新記錄。
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(topStageHeight)
+                    .haze(state = hazeState)
+            ) {
+                ComparisonImmersiveStage(
+                    leftImageModel = getImageModel(leftIndex),
+                    rightImageModel = getImageModel(rightIndex),
+                    leftContentDescription = leftProduct?.translatedName.orEmpty(),
+                    rightContentDescription = rightProduct?.translatedName.orEmpty(),
+                    canSwitchContenders = totalProductCount > 2,
+                    onStageClick = { showContendersSheet = true },
+                    cardOverlapHeight = cardOverlapHeight,
+                    modifier = Modifier.fillMaxSize()
+                )
+            }
+
+            // 2. 42% 高度起交疊之 32dp 圓角主卡
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .drawWithContent {
-                        scrollState.value
-                        drawContent()
-                    }
-                    .haze(state = hazeState)
+                    .padding(top = cardTopOffset)
+                    .shadow(
+                        elevation = 20.dp,
+                        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+                        spotColor = Color.Black.copy(alpha = if (isDark) 0.5f else 0.12f)
+                    )
+                    .clip(RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp))
+                    .background(bgColor)
+                    .padding(top = 26.dp)
             ) {
-                // 主要滑動內容區 (Hero + Board Z-Order 精密堆疊)
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(scrollState)
-                        .statusBarsPadding()
-                        .padding(top = 16.dp, bottom = 120.dp)
-                ) {
-                    Box(modifier = Modifier.fillMaxWidth()) {
-                        // 底層：嵌入式統合儀表板 (Unified Board, 頂部縮進 196dp 貼合 Hero 後方，呈現 24dp 深度層次)
-                        Box(modifier = Modifier.padding(top = 196.dp)) {
-                            ComparisonUnifiedBoard(
-                                record = effectiveRecord,
-                                leftIndex = leftIndex,
-                                rightIndex = rightIndex,
-                                isStreaming = isStreaming
-                            )
-                        }
+                Column(modifier = Modifier.fillMaxSize()) {
+                    ComparisonContenderHeader(
+                        leftTranslatedName = leftProduct?.translatedName.orEmpty(),
+                        leftOriginalName = leftProduct?.originalName.orEmpty(),
+                        rightTranslatedName = rightProduct?.translatedName.orEmpty(),
+                        rightOriginalName = rightProduct?.originalName.orEmpty(),
+                        isStreaming = isStreaming,
+                        modifier = Modifier.padding(horizontal = 24.dp)
+                    )
 
-                        // 頂層：Hero VS 對決區塊 (穩穩壓在 Board 上方 24dp)
-                        val leftProduct = if (leftIndex < effectiveRecord.products.size) effectiveRecord.products[leftIndex] else null
-                        val rightProduct = if (rightIndex < effectiveRecord.products.size) effectiveRecord.products[rightIndex] else null
+                    Spacer(modifier = Modifier.height(18.dp))
 
-                        ComparisonHeroSection(
-                            leftImageModel = getImageModel(leftIndex),
-                            rightImageModel = getImageModel(rightIndex),
-                            leftTranslatedName = leftProduct?.translatedName.orEmpty(),
-                            leftOriginalName = leftProduct?.originalName.orEmpty(),
-                            rightTranslatedName = rightProduct?.translatedName.orEmpty(),
-                            rightOriginalName = rightProduct?.originalName.orEmpty()
-                        )
-                    }
+                    HorizontalDivider(
+                        thickness = 0.8.dp,
+                        color = if (isDark) Color.White.copy(alpha = 0.08f) else Color.Black.copy(alpha = 0.06f),
+                        modifier = Modifier.padding(horizontal = 24.dp)
+                    )
+
+                    Spacer(modifier = Modifier.height(18.dp))
+
+                    ComparisonDimensionPager(
+                        record = effectiveRecord,
+                        leftIndex = leftIndex,
+                        rightIndex = rightIndex,
+                        isStreaming = isStreaming,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .weight(1f)
+                    )
                 }
             }
 
-            // 2. 右上角浮動按鈕區 (3 顆縱向排列：AI 對話、推薦總結、產品圖鑑)
-            Column(
+            // 3. 右上角浮動毛玻璃按鈕群 (1:1 對齊 ProductDetailScreen)
+            Row(
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .statusBarsPadding()
-                    .padding(end = 16.dp, top = 24.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                    .padding(end = 16.dp, top = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                GlassActionButton(
-                    icon = Icons.Default.AutoAwesome,
-                    contentDescription = "AI 深度探討",
-                    onClick = { showChatSheet = true },
-                    hazeState = hazeState,
-                    scrollState = scrollState
-                )
-                Spacer(modifier = Modifier.height(12.dp))
                 GlassActionButton(
                     icon = Icons.Outlined.Summarize,
                     contentDescription = "AI 推薦總結",
                     onClick = { showVerdictSheet = true },
-                    hazeState = hazeState,
-                    scrollState = scrollState
+                    hazeState = hazeState
                 )
-                Spacer(modifier = Modifier.height(12.dp))
+
+                if (totalProductCount > 2) {
+                    GlassActionButton(
+                        icon = Icons.Outlined.ViewCarousel,
+                        contentDescription = "產品圖鑑",
+                        onClick = { showContendersSheet = true },
+                        hazeState = hazeState
+                    )
+                }
+
                 GlassActionButton(
-                    icon = Icons.Outlined.ViewCarousel,
-                    contentDescription = "產品圖鑑",
-                    onClick = { showContendersSheet = true },
-                    hazeState = hazeState,
-                    scrollState = scrollState
+                    icon = Icons.Default.AutoAwesome,
+                    contentDescription = "AI 深度探討",
+                    onClick = { showChatSheet = true },
+                    hazeState = hazeState
                 )
             }
 
-            // 3. 底部席次輪巡頭像切換膠囊 (圖二 1:1 復刻：40dp 圓膠囊、未裁切外凸 18dp 白邊角標)
-            ComparisonRosterBar(
-                itemCount = totalProductCount,
-                leftIndex = leftIndex,
-                rightIndex = rightIndex,
-                getImageModel = getImageModel,
-                onProductTapped = { candidateIdx ->
-                    if (candidateIdx != leftIndex && candidateIdx != rightIndex) {
-                        selectedSwapCandidate = candidateIdx
-                    }
-                },
-                hazeState = hazeState,
-                scrollState = scrollState,
-                modifier = Modifier.align(Alignment.BottomCenter)
-            )
-
-            // 4. 產品圖鑑抽屜 (高度精準設計：剛好露出 2 個選項，上滑可展開至 85%)
+            // 4. 產品圖鑑抽屜
             if (showContendersSheet) {
                 ComparisonContendersDrawer(
                     record = effectiveRecord,
@@ -259,7 +261,7 @@ fun ComparisonResultScreen(
                 )
             }
 
-            // 6. AI 推薦總結 Markdown 抽屜 (兩段式高度：初始 60%，上滑展開至 85%)
+            // 6. AI 推薦總結抽屜
             if (showVerdictSheet) {
                 AiVerdictBottomSheet(
                     summary = effectiveRecord.summary,
@@ -290,4 +292,3 @@ fun ComparisonResultScreen(
         }
     }
 }
-
